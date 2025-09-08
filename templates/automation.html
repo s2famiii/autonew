@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Enhanced Browser Automation - Visual Workflow Editor v2.0</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="/static/style.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
         /* Enhanced Visual Workflow Editor Styles */
@@ -1107,102 +1107,6 @@
             color: #6b7280;
         }
 
-        /* Radio Button Styles */
-        .radio-group {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .radio-option {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            font-size: 13px;
-            color: #374151;
-        }
-
-        .radio-option input[type="radio"] {
-            margin: 0;
-            width: auto;
-        }
-
-        /* Variable Mappings Styles */
-        .variable-mappings-container {
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            overflow: hidden;
-        }
-
-        .variable-mapping-row {
-            border-bottom: 1px solid #e5e7eb;
-        }
-
-        .variable-mapping-row:last-of-type {
-            border-bottom: none;
-        }
-
-        .mapping-inputs {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 12px;
-        }
-
-        .mapping-input {
-            flex: 1;
-            min-width: 0;
-            padding: 6px 8px;
-            border: 1px solid #d1d5db;
-            border-radius: 4px;
-            font-size: 12px;
-        }
-
-        .mapping-input:focus {
-            outline: none;
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
-        }
-
-        .mapping-remove-btn {
-            background: #ef4444;
-            color: white;
-            border: none;
-            padding: 6px 8px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 11px;
-            flex-shrink: 0;
-        }
-
-        .mapping-remove-btn:hover {
-            background: #dc2626;
-        }
-
-        .variable-mapping-controls {
-            padding: 8px 12px;
-            background: #f9fafb;
-            border-top: 1px solid #e5e7eb;
-        }
-
-        .mapping-add-btn {
-            background: #10b981;
-            color: white;
-            border: none;
-            padding: 6px 10px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 12px;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .mapping-add-btn:hover {
-            background: #059669;
-        }
-
         /* Enhanced Parameter Rows */
         .parameter-detail-row {
             background: #f8f9fa;
@@ -1370,9 +1274,9 @@
                 <div class="user-info">
                     <div class="user-avatar">
                         <i class="fas fa-user-circle"></i>
-                        <span>Welcome, {{ session.username }}</span>
+                        <span>Welcome, admin</span>
                     </div>
-                    <a href="{{ url_for('logout') }}" class="btn btn-secondary">
+                    <a href="/logout" class="btn btn-secondary">
                         <i class="fas fa-sign-out-alt"></i> Logout
                     </a>
                 </div>
@@ -1380,19 +1284,9 @@
         </header>
 
         <!-- Flash Messages -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="flash-messages">
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }}">
-                            <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'error' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
-                            <span>{{ message }}</span>
-                            <button class="close-alert">&times;</button>
-                        </div>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        {% endwith %}
+        
+            
+        
 
         <!-- Main Content -->
         <main class="main-content">
@@ -1411,7 +1305,7 @@
                 </div>
 
                 <div id="workflowEditorContainer" class="form-container" style="display: none;">
-                    <form id="workflowForm" method="POST" action="{{ url_for('web_create_scenario') }}">
+                    <form id="workflowForm" method="POST" action="/web/scenarios">
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="workflowName">
@@ -1681,70 +1575,64 @@
                 </div>
 
                 <div class="scenarios-grid" id="scenariosGrid">
-                    {% for scenario in scenarios %}
-                    <div class="scenario-card" data-public="{{ scenario.is_public }}" data-id="{{ scenario.id }}">
+                    
+                    <div class="scenario-card" data-public="0" data-id="6">
                         <div class="card-header">
-                            <h3>{{ scenario.name }}</h3>
+                            <h3>2</h3>
                             <div class="card-status">
-                                {% if scenario.is_public %}
-                                    <span class="status-badge public">
-                                        <i class="fas fa-globe"></i> Public
-                                    </span>
-                                {% else %}
+                                
                                     <span class="status-badge private">
                                         <i class="fas fa-lock"></i> Private
                                     </span>
-                                {% endif %}
+                                
                             </div>
                         </div>
 
                         <div class="card-body">
-                            <p class="description">{{ scenario.description or 'No description provided' }}</p>
+                            <p class="description">2</p>
                             
                             <div class="scenario-info">
                                 <div class="info-item">
                                     <i class="fas fa-user"></i>
-                                    <span>{{ scenario.creator_name or 'Unknown' }}</span>
+                                    <span>admin</span>
                                 </div>
                                 <div class="info-item">
                                     <i class="fas fa-calendar-alt"></i>
-                                    <span>{{ scenario.updated_at[:10] }}</span>
+                                    <span>2025-09-08</span>
                                 </div>
                                 <div class="info-item">
                                     <i class="fas fa-project-diagram"></i>
-                                    <span id="nodeCount{{ scenario.id }}">
+                                    <span id="nodeCount6">
                                         <div class="loading"></div>
                                     </span>
                                 </div>
                                 <div class="info-item">
                                     <i class="fas fa-link"></i>
-                                    <span id="connectionCount{{ scenario.id }}">-</span>
+                                    <span id="connectionCount6">-</span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="card-actions">
-                            <button class="btn btn-primary btn-sm" onclick="viewWorkflow({{ scenario.id }})">
+                            <button class="btn btn-primary btn-sm" onclick="viewWorkflow(6)">
                                 <i class="fas fa-eye"></i> View
                             </button>
-                            {% if scenario.created_by == session.user_id %}
-                                <button class="btn btn-success btn-sm" onclick="editWorkflow({{ scenario.id }})">
+                            
+                                <button class="btn btn-success btn-sm" onclick="editWorkflow(6)">
                                     <i class="fas fa-edit"></i> Edit
                                 </button>
-                                <button class="btn btn-secondary btn-sm" onclick="duplicateWorkflow({{ scenario.id }})">
+                                <button class="btn btn-secondary btn-sm" onclick="duplicateWorkflow(6)">
                                     <i class="fas fa-copy"></i> Duplicate
                                 </button>
-                                <form method="POST" action="{{ url_for('web_update_scenario', scenario_id=scenario.id) }}" style="display: inline;">
+                                <form method="POST" action="/web/scenarios/6" style="display: inline;">
                                     <input type="hidden" name="action" value="toggle_public">
                                     <button type="submit" class="btn btn-secondary btn-sm" title="Toggle Visibility">
-                                        {% if scenario.is_public %}
-                                            <i class="fas fa-eye-slash"></i>
-                                        {% else %}
+                                        
                                             <i class="fas fa-globe"></i>
-                                        {% endif %}
+                                        
                                     </button>
                                 </form>
-                                <form method="POST" action="{{ url_for('web_update_scenario', scenario_id=scenario.id) }}" 
+                                <form method="POST" action="/web/scenarios/6" 
                                       style="display: inline;" 
                                       onsubmit="return confirm('⚠️ Are you sure you want to delete this workflow?')">
                                     <input type="hidden" name="action" value="delete">
@@ -1752,32 +1640,13 @@
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </form>
-                            {% endif %}
+                            
                         </div>
                     </div>
-                    {% endfor %}
+                    
                 </div>
 
-                {% if not scenarios %}
-                <div class="empty-state" style="text-align: center; padding: 60px 20px; color: #6b7280;">
-                    <i class="fas fa-project-diagram fa-4x" style="margin-bottom: 24px; color: #d1d5db;"></i>
-                    <h3 style="color: #374151; margin-bottom: 12px;">No Workflows Available</h3>
-                    <p style="font-size: 16px; margin-bottom: 24px;">Create your first enhanced automation workflow with the new v2.0 features!</p>
-                    <div style="background: #f0f9ff; padding: 16px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #3b82f6;">
-                        <h4 style="color: #1e40af; margin: 0 0 8px 0;">✨ New in v2.0:</h4>
-                        <ul style="text-align: left; color: #1e40af; margin: 0; font-size: 14px;">
-                            <li>Multi-tab browser navigation</li>
-                            <li>Advanced keyboard shortcuts</li>
-                            <li>Data extraction & variables</li>
-                            <li>Enhanced error handling</li>
-                            <li>Improved visual editor</li>
-                        </ul>
-                    </div>
-                    <button class="btn btn-primary" onclick="document.getElementById('toggleWorkflowEditor').click()">
-                        <i class="fas fa-plus"></i> Create Enhanced Workflow
-                    </button>
-                </div>
-                {% endif %}
+                
             </section>
         </main>
     </div>
@@ -2110,7 +1979,7 @@
         </div>
     </div>
     
-    <script src="{{ url_for('static', filename='app.js') }}"></script>
+    <script src="/static/app.js"></script>
     <script>
         // Enhanced initialization with new features
         let workflowEditor, editWorkflowEditor, uiController;
@@ -2119,9 +1988,9 @@
             initializeApp();
             setupFlashMessages();
             
-            {% for scenario in scenarios %}
-                loadWorkflowPreview({{ scenario.id }}, {{ scenario.steps|tojson }});
-            {% endfor %}
+            
+                loadWorkflowPreview(6, "{\"workflow_type\": \"visual\", \"nodes\": [{\"id\": \"node_1\", \"type\": \"start\", \"position\": {\"x\": 100, \"y\": 100}, \"data\": {}, \"isStart\": true}, {\"id\": \"node_2\", \"type\": \"wait\", \"position\": {\"x\": 150, \"y\": 307.421875}, \"data\": {\"duration\": 5}, \"isStart\": false}], \"connections\": [{\"source\": \"node_1\", \"target\": \"node_2\", \"type\": \"success\"}], \"startNode\": \"node_1\", \"metadata\": {\"created\": \"2025-09-08T06:04:53.812Z\", \"nodeCount\": 2, \"connectionCount\": 1, \"version\": \"2.0\"}}");
+            
         });
 
         function initializeApp() {
