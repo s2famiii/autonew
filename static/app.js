@@ -26,6 +26,9 @@ class VisualWorkflowEditor {
         this.tabVariables = new Map();
         this.currentTabVariable = 'main_tab';
         
+        // Parameters management
+        this.parameters = [];
+        
         // Mode-specific element IDs
         this.elementIds = this.getElementIds(mode);
         
@@ -305,7 +308,7 @@ class VisualWorkflowEditor {
             'close_tab': 'navigation', 'go_back': 'navigation', 'reload_page': 'navigation',
             'click': 'interaction', 'type_text': 'interaction', 'scroll': 'interaction',
             'press_key': 'keyboard',
-            'element_exists': 'data', 'get_text': 'data',
+            'element_exists': 'data', 'get_text': 'data', 'set_variable': 'data',
             'condition': 'control', 'loop': 'control', 'javascript': 'control',
             'upload': 'file', 'download': 'file', 'screenshot': 'file'
         };
@@ -754,23 +757,156 @@ class VisualWorkflowEditor {
         const editorInstance = this.mode === 'edit' ? 'editWorkflowEditor' : 'workflowEditor';
         const onChange = `${editorInstance}.updateNodeData('${nodeId}', '${field.name}', this.${field.type === 'checkbox' ? 'checked' : 'value'})`;
         
+        // All fields support variables except checkbox, radio, and variable_mappings
+        const supportsVariables = field.type !== 'checkbox' && field.type !== 'radio' && field.type !== 'variable_mappings';
+        
+        let fieldHtml = '';
+        
         switch (field.type) {
             case 'textarea':
-                return `<textarea id="${fieldId}" class="property-input" rows="3" onchange="${onChange}" placeholder="${field.placeholder || ''}">${value}</textarea>`;
+                fieldHtml = `<textarea id="${fieldId}" class="property-input" rows="3" onchange="${onChange}" placeholder="${field.placeholder || ''}">${value}</textarea>`;
+                break;
             case 'select':
                 const options = field.options.map(opt => 
                     `<option value="${opt.value}" ${opt.value === value ? 'selected' : ''}>${opt.label}</option>`
                 ).join('');
-                return `<select id="${fieldId}" class="property-input" onchange="${onChange}">${options}</select>`;
+                fieldHtml = `<select id="${fieldId}" class="property-input" onchange="${onChange}">${options}</select>`;
+                break;
             case 'checkbox':
-                return `<label><input type="checkbox" id="${fieldId}" class="property-input" ${value ? 'checked' : ''} onchange="${onChange}"> ${field.checkboxLabel || 'Enable'}</label>`;
+                fieldHtml = `<label><input type="checkbox" id="${fieldId}" class="property-input" ${value ? 'checked' : ''} onchange="${onChange}"> ${field.checkboxLabel || 'Enable'}</label>`;
+                break;
             case 'number':
-                return `<input type="number" id="${fieldId}" class="property-input" value="${value}" 
+                fieldHtml = `<input type="number" id="${fieldId}" class="property-input" value="${value}" 
                            min="${field.min || 0}" max="${field.max || 999999}" onchange="${onChange}" 
                            placeholder="${field.placeholder || ''}">`;
+                break;
+            case 'radio':
+                const radioOptions = field.options.map((opt, index) => 
+                    `<label class="radio-option">
+                        <input type="radio" name="${fieldId}" value="${opt.value}" ${opt.value === value ? 'checked' : ''} 
+                               onchange="${onChange.replace('this.value', `'${opt.value}'`)}"> ${opt.label}
+                     </label>`
+                ).join('');
+                fieldHtml = `<div class="radio-group">${radioOptions}</div>`;
+                break;
+            case 'variable_mappings':
+                fieldHtml = this.createVariableMappingsField(fieldId, value, onChange);
+                break;
             default:
-                return `<input type="${field.type}" id="${fieldId}" class="property-input" value="${value}" onchange="${onChange}" 
+                fieldHtml = `<input type="${field.type}" id="${fieldId}" class="property-input" value="${value}" onchange="${onChange}" 
                            placeholder="${field.placeholder || ''}">`;
+        }
+        
+        // Add variable button if supported
+        if (supportsVariables) {
+            const variableButtonId = `varBtn_${nodeId}_${field.name}`;
+            fieldHtml = `
+                <div class="property-field-container">
+                    ${fieldHtml}
+                    <button type="button" class="variable-btn" id="${variableButtonId}" 
+                            onclick="${editorInstance}.showVariableSelector('${fieldId}', '${variableButtonId}')" 
+                            title="Insert variable">
+                        <i class="fas fa-code"></i>
+                    </button>
+                </div>
+            `;
+        }
+        
+        return fieldHtml;
+    }
+
+    createVariableMappingsField(fieldId, value, onChange) {
+        const mappings = Array.isArray(value) ? value : [{ line_part: '0', variable_name: 'data_0' }];
+        
+        let html = `<div class="variable-mappings-container" id="${fieldId}_container">`;
+        
+        mappings.forEach((mapping, index) => {
+            html += `
+                <div class="variable-mapping-row" data-index="${index}">
+                    <div class="mapping-inputs">
+                        <input type="text" placeholder="Line part (0, 1, 2...)" value="${mapping.line_part || ''}" 
+                               class="mapping-input line-part-input" data-field="line_part" data-index="${index}">
+                        <input type="text" placeholder="Variable name" value="${mapping.variable_name || ''}" 
+                               class="mapping-input variable-name-input" data-field="variable_name" data-index="${index}">
+                        <button type="button" class="mapping-remove-btn" onclick="this.parentElement.parentElement.remove(); ${this.mode === 'edit' ? 'editWorkflowEditor' : 'workflowEditor'}.updateVariableMappings('${fieldId}')">
+                            <i class="fas fa-minus"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += `
+            <div class="variable-mapping-controls">
+                <button type="button" class="mapping-add-btn" onclick="${this.mode === 'edit' ? 'editWorkflowEditor' : 'workflowEditor'}.addVariableMapping('${fieldId}')">
+                    <i class="fas fa-plus"></i> Add Mapping
+                </button>
+            </div>
+        </div>`;
+        
+        // Add event listener to update mappings when inputs change
+        setTimeout(() => {
+            const container = document.getElementById(`${fieldId}_container`);
+            if (container) {
+                container.addEventListener('input', (e) => {
+                    if (e.target.classList.contains('mapping-input')) {
+                        this.updateVariableMappings(fieldId);
+                    }
+                });
+            }
+        }, 100);
+        
+        return html;
+    }
+
+    addVariableMapping(fieldId) {
+        const container = document.getElementById(`${fieldId}_container`);
+        const controlsDiv = container.querySelector('.variable-mapping-controls');
+        const newIndex = container.querySelectorAll('.variable-mapping-row').length;
+        
+        const newRow = document.createElement('div');
+        newRow.className = 'variable-mapping-row';
+        newRow.setAttribute('data-index', newIndex);
+        newRow.innerHTML = `
+            <div class="mapping-inputs">
+                <input type="text" placeholder="Line part (0, 1, 2...)" value="" 
+                       class="mapping-input line-part-input" data-field="line_part" data-index="${newIndex}">
+                <input type="text" placeholder="Variable name" value="" 
+                       class="mapping-input variable-name-input" data-field="variable_name" data-index="${newIndex}">
+                <button type="button" class="mapping-remove-btn" onclick="this.parentElement.parentElement.remove(); ${this.mode === 'edit' ? 'editWorkflowEditor' : 'workflowEditor'}.updateVariableMappings('${fieldId}')">
+                    <i class="fas fa-minus"></i>
+                </button>
+            </div>
+        `;
+        
+        controlsDiv.parentNode.insertBefore(newRow, controlsDiv);
+        this.updateVariableMappings(fieldId);
+    }
+
+    updateVariableMappings(fieldId) {
+        const container = document.getElementById(`${fieldId}_container`);
+        const rows = container.querySelectorAll('.variable-mapping-row');
+        const mappings = [];
+        
+        rows.forEach(row => {
+            const linePartInput = row.querySelector('.line-part-input');
+            const variableNameInput = row.querySelector('.variable-name-input');
+            
+            if (linePartInput && variableNameInput) {
+                mappings.push({
+                    line_part: linePartInput.value,
+                    variable_name: variableNameInput.value
+                });
+            }
+        });
+        
+        // Find the node and update the data
+        const nodeId = fieldId.split('_')[1]; // Extract nodeId from fieldId format "prop_{nodeId}_{fieldName}"
+        const fieldName = fieldId.split('_').slice(2).join('_'); // Extract fieldName
+        const node = this.nodes.get(nodeId);
+        if (node) {
+            node.data[fieldName] = mappings;
+            this.updateWorkflowData();
         }
     }
 
@@ -1044,6 +1180,25 @@ class VisualWorkflowEditor {
                       placeholder: 'extracted_text', description: 'Variable name to store extracted content' }
                 ]
             },
+            'set_variable': {
+                title: 'Set Variable',
+                icon: 'fas fa-code',
+                description: 'Set value for a variable',
+                defaultData: { variable_name: '', variable_value: '', value_type: 'string' },
+                fields: [
+                    { name: 'variable_name', label: 'Variable Name', type: 'text', defaultValue: '', required: true,
+                      placeholder: 'my_variable', description: 'Name of the variable to set' },
+                    { name: 'variable_value', label: 'Variable Value', type: 'text', defaultValue: '',
+                      placeholder: 'Hello World', description: 'Value to assign to the variable (supports ${other_var} syntax)' },
+                    { name: 'value_type', label: 'Value Type', type: 'select', defaultValue: 'string',
+                      options: [
+                          { value: 'string', label: 'String' },
+                          { value: 'number', label: 'Number' },
+                          { value: 'boolean', label: 'Boolean' },
+                          { value: 'json', label: 'JSON' }
+                      ], description: 'How to interpret the variable value' }
+                ]
+            },
 
             // FILE OPERATIONS (EXISTING + ENHANCED)
             'upload': {
@@ -1086,6 +1241,76 @@ class VisualWorkflowEditor {
                       checkboxLabel: 'Capture entire page (not just visible area)', description: 'Screenshot the full page content' },
                     { name: 'element_xpath', label: 'Element XPath (optional)', type: 'text', defaultValue: '',
                       placeholder: '//div[@id="content"]', description: 'XPath of specific element to screenshot' }
+                ]
+            },
+            'read_file': {
+                title: 'Read File/Variable',
+                icon: 'fas fa-file-import',
+                description: 'Read data from file or variable with parsing options',
+                defaultData: { 
+                    input_type: 'file', 
+                    file_path: '', 
+                    variable_name: '',
+                    mode: 'line_by_line',
+                    delimiter: ',',
+                    variable_mappings: [
+                        { line_part: '0', variable_name: 'data_0' }
+                    ]
+                },
+                fields: [
+                    { name: 'input_type', label: 'Input Type', type: 'radio', defaultValue: 'file', required: true,
+                      options: [
+                          { value: 'file', label: 'File' },
+                          { value: 'variable', label: 'Variable' }
+                      ], description: 'Read from file or variable' },
+                    { name: 'file_path', label: 'File Path', type: 'text', defaultValue: '',
+                      placeholder: '/path/to/data.txt', description: 'Full path to the file to read (when input type is file)' },
+                    { name: 'variable_name', label: 'Variable Name', type: 'text', defaultValue: '',
+                      placeholder: 'source_data', description: 'Name of variable to read from (when input type is variable)' },
+                    { name: 'mode', label: 'Mode', type: 'radio', defaultValue: 'line_by_line', required: true,
+                      options: [
+                          { value: 'line_by_line', label: 'Line by line' },
+                          { value: 'line_by_line_with_delimiter', label: 'Line by line with delimiter' }
+                      ], description: 'How to parse the input data' },
+                    { name: 'delimiter', label: 'Delimiter', type: 'text', defaultValue: ',',
+                      placeholder: ',', description: 'Delimiter character for parsing (when using delimiter mode)' },
+                    { name: 'variable_mappings', label: 'Variable Mappings', type: 'variable_mappings', defaultValue: [
+                        { line_part: '0', variable_name: 'data_0' }
+                    ], description: 'Map line parts to variables' }
+                ]
+            },
+            'write_file': {
+                title: 'Write File',
+                icon: 'fas fa-file-export',
+                description: 'Write data to file with multiple format support',
+                defaultData: { 
+                    file_path: '', 
+                    input_data_variable: '',
+                    format: 'txt',
+                    write_mode: 'overwrite',
+                    append_mode: 'new_line'
+                },
+                fields: [
+                    { name: 'file_path', label: 'File Path', type: 'text', defaultValue: '', required: true,
+                      placeholder: '/path/to/output.txt', description: 'Full path where the file will be written' },
+                    { name: 'input_data_variable', label: 'Input Data (Variable)', type: 'text', defaultValue: '', required: true,
+                      placeholder: 'data_to_write', description: 'Variable name containing data to write' },
+                    { name: 'format', label: 'Format', type: 'radio', defaultValue: 'txt', required: true,
+                      options: [
+                          { value: 'txt', label: 'TXT' },
+                          { value: 'csv', label: 'CSV' },
+                          { value: 'json', label: 'JSON' }
+                      ], description: 'Output file format' },
+                    { name: 'write_mode', label: 'Write Mode', type: 'radio', defaultValue: 'overwrite', required: true,
+                      options: [
+                          { value: 'overwrite', label: 'Overwrite' },
+                          { value: 'append', label: 'Append' }
+                      ], description: 'How to write to the file' },
+                    { name: 'append_mode', label: 'Append Mode', type: 'radio', defaultValue: 'new_line',
+                      options: [
+                          { value: 'new_line', label: 'New line' },
+                          { value: 'same_line', label: 'Same line' }
+                      ], description: 'How to append data (when append mode is selected)' }
                 ]
             },
 
@@ -1313,6 +1538,7 @@ class VisualWorkflowEditor {
             nodes: nodes,
             connections: connections,
             startNode: this.startNodeId,
+            parameters: this.parameters,
             metadata: {
                 created: new Date().toISOString(),
                 nodeCount: nodes.length,
@@ -1332,6 +1558,117 @@ class VisualWorkflowEditor {
         a.download = `workflow_${this.mode}_${new Date().getTime()}.json`;
         a.click();
         URL.revokeObjectURL(url);
+    }
+
+    // Parameters Management
+    setParameters(parameters) {
+        this.parameters = parameters || [];
+        this.updateWorkflowData();
+        console.log('Parameters updated:', this.parameters);
+    }
+
+    getParameters() {
+        return this.parameters;
+    }
+
+    getParameterNames() {
+        return this.parameters.map(p => p.name);
+    }
+
+    showVariableSelector(fieldId, buttonId) {
+        // Remove any existing selector
+        const existingSelector = document.querySelector('.variable-selector');
+        if (existingSelector) {
+            existingSelector.remove();
+        }
+
+        const button = document.getElementById(buttonId);
+        const field = document.getElementById(fieldId);
+        
+        if (!button || !field) return;
+
+        // Get available variables
+        const allVariables = [
+            ...this.parameters.map(p => ({ name: p.name, type: p.type, source: 'parameter' })),
+            { name: 'PROFILE_ID', type: 'Constant', source: 'constant' },
+            { name: 'PROFILE_NAME', type: 'Constant', source: 'constant' }
+        ];
+
+        if (allVariables.length === 0) {
+            alert('No variables available. Please define parameters first.');
+            return;
+        }
+
+        // Create selector dropdown
+        const selector = document.createElement('div');
+        selector.className = 'variable-selector';
+        
+        const rect = button.getBoundingClientRect();
+        selector.style.position = 'fixed';
+        selector.style.left = rect.right + 10 + 'px';
+        selector.style.top = rect.top + 'px';
+
+        // Create header
+        const header = document.createElement('div');
+        header.className = 'variable-selector-header';
+        header.textContent = 'Select Variable';
+        selector.appendChild(header);
+
+        // Create variable options
+        allVariables.forEach(variable => {
+            const option = document.createElement('div');
+            option.className = 'variable-option';
+            option.onclick = () => {
+                this.insertVariable(field, variable.name);
+                selector.remove();
+            };
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'variable-option-name';
+            nameSpan.textContent = variable.name;
+
+            const typeSpan = document.createElement('span');
+            typeSpan.className = 'variable-option-type';
+            typeSpan.textContent = variable.type;
+
+            option.appendChild(nameSpan);
+            option.appendChild(typeSpan);
+            selector.appendChild(option);
+        });
+
+        // Add to document
+        document.body.appendChild(selector);
+
+        // Close selector when clicking outside
+        const closeSelector = (e) => {
+            if (!selector.contains(e.target) && e.target !== button) {
+                selector.remove();
+                document.removeEventListener('click', closeSelector);
+            }
+        };
+        
+        setTimeout(() => {
+            document.addEventListener('click', closeSelector);
+        }, 100);
+    }
+
+    insertVariable(field, variableName) {
+        const currentValue = field.value;
+        const variableReference = `\${${variableName}}`;
+        
+        // Insert at cursor position if possible, otherwise append
+        if (field.selectionStart !== undefined) {
+            const start = field.selectionStart;
+            const end = field.selectionEnd;
+            field.value = currentValue.substring(0, start) + variableReference + currentValue.substring(end);
+            field.selectionStart = field.selectionEnd = start + variableReference.length;
+        } else {
+            field.value = currentValue + variableReference;
+        }
+
+        // Trigger change event
+        field.dispatchEvent(new Event('change'));
+        field.focus();
     }
 
     importWorkflow(data) {
@@ -1383,6 +1720,12 @@ class VisualWorkflowEditor {
                 data.connections.forEach(connData => {
                     this.createConnection(connData.source, connData.target, connData.type);
                 });
+            }
+            
+            // Import parameters
+            if (data.parameters) {
+                this.parameters = data.parameters;
+                console.log('Parameters imported:', this.parameters);
             }
             
             this.updateCounts();

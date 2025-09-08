@@ -264,8 +264,11 @@ class AutomationApp:
                 self.log_message("Invalid JSON in scenario steps", "ERROR")
                 return
         
-        # Extract steps based on workflow type
+        # Extract parameters and steps based on workflow type
         if isinstance(steps_data, dict) and steps_data.get('workflow_type') == 'visual':
+            # Load parameters if available
+            if 'parameters' in steps_data:
+                self.load_parameters(steps_data['parameters'])
             steps = self.convert_visual_to_linear(steps_data)
         else:
             steps = steps_data if isinstance(steps_data, list) else []
@@ -492,6 +495,8 @@ class AutomationApp:
                 return self.execute_element_exists(step)
             elif step_type == 'get_text':
                 return self.execute_get_text(step)
+            elif step_type == 'set_variable':
+                return self.execute_set_variable(step)
             
             # FILE OPERATIONS (ENHANCED)
             elif step_type == 'upload':
@@ -500,6 +505,10 @@ class AutomationApp:
                 return self.execute_download(step)
             elif step_type == 'screenshot':
                 return self.execute_screenshot(step)
+            elif step_type == 'read_file':
+                return self.execute_read_file(step)
+            elif step_type == 'write_file':
+                return self.execute_write_file(step)
             
             # CONTROL FLOW
             elif step_type == 'javascript':
@@ -530,6 +539,7 @@ class AutomationApp:
     def execute_open_browser(self, step):
         """Mở trang web trong browser"""
         url = step.get('url', 'about:blank')
+        url = self.resolve_variables(url)
         self.driver.get(url)
         self.log_message(f"Opened URL: {url}", "SUCCESS")
         return True
@@ -544,6 +554,7 @@ class AutomationApp:
     def execute_wait_element(self, step):
         """Chờ element xuất hiện"""
         xpath = step.get('xpath')
+        xpath = self.resolve_variables(xpath)
         timeout = step.get('timeout', 10)
         if xpath:
             self.log_message(f"Waiting for element: {xpath}")
@@ -559,7 +570,9 @@ class AutomationApp:
     def execute_new_tab(self, step):
         """Mở tab mới"""
         url = step.get('url', '')
+        url = self.resolve_variables(url)
         tab_variable = step.get('tab_variable', f'tab_{len(self.tab_handles)}')
+        tab_variable = self.resolve_variables(tab_variable)
         
         # Open new tab
         self.driver.execute_script("window.open('');")
@@ -609,6 +622,7 @@ class AutomationApp:
     def execute_open_url(self, step):
         """Điều hướng đến URL trong tab hiện tại"""
         url = step.get('url', 'about:blank')
+        url = self.resolve_variables(url)
         self.driver.get(url)
         self.log_message(f"Navigated to URL: {url}", "SUCCESS")
         return True
@@ -688,6 +702,7 @@ class AutomationApp:
     def execute_click(self, step):
         """Click element với các tùy chọn nâng cao"""
         xpath = step.get('xpath')
+        xpath = self.resolve_variables(xpath)
         click_type = step.get('click_type', 'single')
         wait_timeout = step.get('wait_timeout', 10)
         
@@ -714,7 +729,9 @@ class AutomationApp:
     def execute_type_text(self, step):
         """Type text với các tùy chọn nâng cao"""
         xpath = step.get('xpath')
+        xpath = self.resolve_variables(xpath)
         text = step.get('text', '')
+        text = self.resolve_variables(text)
         clear_first = step.get('clear_first', True)
         typing_speed = step.get('typing_speed', 'normal')
         
@@ -869,8 +886,10 @@ class AutomationApp:
     def execute_element_exists(self, step):
         """Kiểm tra sự tồn tại của element"""
         xpath = step.get('xpath')
+        xpath = self.resolve_variables(xpath)
         save_result = step.get('save_result', True)
         result_variable = step.get('result_variable', 'element_exists')
+        result_variable = self.resolve_variables(result_variable)
         
         if xpath:
             try:
@@ -893,8 +912,10 @@ class AutomationApp:
     def execute_get_text(self, step):
         """Trích xuất text từ element"""
         xpath = step.get('xpath')
+        xpath = self.resolve_variables(xpath)
         attribute = step.get('attribute', 'text')
         save_variable = step.get('save_variable', 'extracted_text')
+        save_variable = self.resolve_variables(save_variable)
         
         if xpath:
             self.log_message(f"Getting {attribute} from element: {xpath}")
@@ -914,11 +935,46 @@ class AutomationApp:
         
         return True
 
+    def execute_set_variable(self, step):
+        """Set value cho variable"""
+        variable_name = step.get('variable_name', '')
+        variable_value = step.get('variable_value', '')
+        value_type = step.get('value_type', 'string')
+        
+        if variable_name:
+            # Resolve variables in value
+            resolved_value = self.resolve_variables(variable_value)
+            
+            # Convert based on type
+            try:
+                if value_type == 'number':
+                    final_value = float(resolved_value) if '.' in resolved_value else int(resolved_value)
+                elif value_type == 'boolean':
+                    final_value = resolved_value.lower() in ['true', '1', 'yes', 'on']
+                elif value_type == 'json':
+                    final_value = json.loads(resolved_value)
+                else:  # string
+                    final_value = resolved_value
+                
+                self.variables[variable_name] = final_value
+                self.log_message(f"Variable '{variable_name}' = {final_value} ({value_type})", "SUCCESS")
+                
+            except (ValueError, json.JSONDecodeError) as e:
+                # Fallback to string if conversion fails
+                self.variables[variable_name] = resolved_value
+                self.log_message(f"Variable '{variable_name}' = {resolved_value} (fallback to string due to: {str(e)})", "WARNING")
+        else:
+            self.log_message("No variable name provided for set_variable", "WARNING")
+        
+        return True
+
     # FILE OPERATIONS IMPLEMENTATION (ENHANCED)
     def execute_upload(self, step):
         """Upload file với tùy chọn nâng cao"""
         xpath = step.get('xpath')
+        xpath = self.resolve_variables(xpath)
         file_path = step.get('file_path', '')
+        file_path = self.resolve_variables(file_path)
         wait_after = step.get('wait_after', 2)
         
         if xpath and file_path:
@@ -1021,16 +1077,199 @@ class AutomationApp:
         
         return True
 
+    def execute_read_file(self, step):
+        """Read data from file or variable with parsing options"""
+        import csv
+        
+        input_type = step.get('input_type', 'file')
+        file_path = step.get('file_path', '')
+        variable_name = step.get('variable_name', '')
+        mode = step.get('mode', 'line_by_line')
+        delimiter = step.get('delimiter', ',')
+        variable_mappings = step.get('variable_mappings', [])
+        
+        # Get data source
+        data_content = ""
+        
+        if input_type == 'file':
+            file_path = self.resolve_variables(file_path)
+            if not file_path:
+                raise Exception("File path is required when input type is 'file'")
+            
+            if not os.path.exists(file_path):
+                raise Exception(f"File not found: {file_path}")
+            
+            try:
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    data_content = f.read()
+                self.log_message(f"Successfully read file: {file_path}", "SUCCESS")
+            except Exception as e:
+                raise Exception(f"Error reading file {file_path}: {str(e)}")
+                
+        elif input_type == 'variable':
+            variable_name = self.resolve_variables(variable_name)
+            if not variable_name:
+                raise Exception("Variable name is required when input type is 'variable'")
+            
+            if variable_name not in self.variables:
+                raise Exception(f"Variable '{variable_name}' not found")
+            
+            data_content = str(self.variables[variable_name])
+            self.log_message(f"Successfully read from variable: {variable_name}", "SUCCESS")
+        
+        # Parse data according to mode
+        try:
+            if mode == 'line_by_line':
+                lines = data_content.strip().split('\n')
+                for i, line in enumerate(lines):
+                    # Map each line to variables
+                    for mapping in variable_mappings:
+                        line_part = mapping.get('line_part', '0')
+                        var_name = mapping.get('variable_name', '')
+                        
+                        if var_name and line_part.isdigit() and int(line_part) == i:
+                            self.variables[var_name] = line.strip()
+                            self.log_message(f"Mapped line {i} to variable '{var_name}': {line.strip()}", "SUCCESS")
+                            
+            elif mode == 'line_by_line_with_delimiter':
+                lines = data_content.strip().split('\n')
+                for line_num, line in enumerate(lines):
+                    parts = [part.strip() for part in line.split(delimiter)]
+                    
+                    # Map each part to variables
+                    for mapping in variable_mappings:
+                        line_part = mapping.get('line_part', '0')
+                        var_name = mapping.get('variable_name', '')
+                        
+                        if var_name and line_part.isdigit():
+                            part_index = int(line_part)
+                            if part_index < len(parts):
+                                var_name_with_line = f"{var_name}_line_{line_num}" if len(lines) > 1 else var_name
+                                self.variables[var_name_with_line] = parts[part_index]
+                                self.log_message(f"Mapped line {line_num}, part {part_index} to variable '{var_name_with_line}': {parts[part_index]}", "SUCCESS")
+                                
+        except Exception as e:
+            raise Exception(f"Error parsing data: {str(e)}")
+        
+        # Also store the raw content
+        if variable_mappings:
+            # Store full content in a general variable
+            content_var = f"file_content_{int(time.time())}"
+            self.variables[content_var] = data_content
+            self.log_message(f"Full content stored in variable '{content_var}'", "SUCCESS")
+        
+        return True
+
+    def execute_write_file(self, step):
+        """Write data to file with multiple format support"""
+        import json
+        import csv
+        from io import StringIO
+        
+        file_path = step.get('file_path', '')
+        input_data_variable = step.get('input_data_variable', '')
+        format_type = step.get('format', 'txt')
+        write_mode = step.get('write_mode', 'overwrite')
+        append_mode = step.get('append_mode', 'new_line')
+        
+        # Resolve variables
+        file_path = self.resolve_variables(file_path)
+        input_data_variable = self.resolve_variables(input_data_variable)
+        
+        if not file_path:
+            raise Exception("File path is required")
+        
+        if not input_data_variable:
+            raise Exception("Input data variable is required")
+        
+        if input_data_variable not in self.variables:
+            raise Exception(f"Variable '{input_data_variable}' not found")
+        
+        data_to_write = self.variables[input_data_variable]
+        
+        # Ensure directory exists
+        os.makedirs(os.path.dirname(file_path), exist_ok=True)
+        
+        try:
+            # Determine file mode
+            file_mode = 'w' if write_mode == 'overwrite' else 'a'
+            
+            # Format data according to type
+            formatted_data = ""
+            
+            if format_type == 'txt':
+                formatted_data = str(data_to_write)
+                
+            elif format_type == 'csv':
+                if isinstance(data_to_write, (list, tuple)):
+                    # If data is a list/tuple, write as CSV row
+                    output = StringIO()
+                    writer = csv.writer(output)
+                    writer.writerow(data_to_write)
+                    formatted_data = output.getvalue().strip()
+                elif isinstance(data_to_write, dict):
+                    # If data is a dict, write keys and values
+                    output = StringIO()
+                    writer = csv.writer(output)
+                    writer.writerow(data_to_write.keys())
+                    writer.writerow(data_to_write.values())
+                    formatted_data = output.getvalue().strip()
+                else:
+                    # Plain string, treat as single CSV field
+                    output = StringIO()
+                    writer = csv.writer(output)
+                    writer.writerow([str(data_to_write)])
+                    formatted_data = output.getvalue().strip()
+                    
+            elif format_type == 'json':
+                try:
+                    # Try to convert to JSON
+                    if isinstance(data_to_write, str):
+                        # Try to parse as JSON first, then wrap if not valid JSON
+                        try:
+                            json.loads(data_to_write)
+                            formatted_data = data_to_write
+                        except json.JSONDecodeError:
+                            formatted_data = json.dumps(data_to_write, ensure_ascii=False, indent=2)
+                    else:
+                        formatted_data = json.dumps(data_to_write, ensure_ascii=False, indent=2)
+                except Exception as e:
+                    raise Exception(f"Error formatting data as JSON: {str(e)}")
+            
+            # Write to file
+            with open(file_path, file_mode, encoding='utf-8') as f:
+                if write_mode == 'append' and os.path.getsize(file_path) > 0:
+                    # Add separator for append mode
+                    if append_mode == 'new_line':
+                        f.write('\n')
+                    # For 'same_line', we don't add any separator
+                
+                f.write(formatted_data)
+            
+            action = "appended to" if write_mode == 'append' else "written to"
+            self.log_message(f"Data successfully {action} file: {file_path}", "SUCCESS")
+            self.log_message(f"Written data ({format_type.upper()}): {str(data_to_write)[:100]}{'...' if len(str(data_to_write)) > 100 else ''}", "SUCCESS")
+            
+        except Exception as e:
+            raise Exception(f"Error writing to file {file_path}: {str(e)}")
+        
+        return True
+
     # CONTROL FLOW IMPLEMENTATION
     def execute_javascript(self, step):
         """Thực thi JavaScript với return value support"""
         script = step.get('script', '')
+        script = self.resolve_variables(script)
         return_variable = step.get('return_variable', '')
         
         if script:
             self.log_message("Executing JavaScript...")
             try:
-                result = self.driver.execute_script(script)
+                # Inject variables object into JavaScript context
+                variables_js = json.dumps(self.variables)
+                script_with_vars = f"var variables = {variables_js};\n{script}"
+                
+                result = self.driver.execute_script(script_with_vars)
                 
                 if return_variable and result is not None:
                     self.variables[return_variable] = result
@@ -1124,6 +1363,65 @@ class AutomationApp:
         text_widget.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
         text_widget.insert(tk.END, var_text)
         text_widget.config(state=tk.DISABLED)
+
+    def load_parameters(self, parameters):
+        """Load và setup parameters from workflow"""
+        try:
+            self.workflow_parameters = parameters
+            
+            # Set default values for parameters
+            for param in parameters:
+                param_name = param.get('name', '')
+                default_value = param.get('defaultValue', '')
+                param_type = param.get('type', 'Input (string)')
+                
+                if param_name and default_value:
+                    # Convert based on type
+                    if param_type == 'Input (number)':
+                        try:
+                            self.variables[param_name] = float(default_value)
+                        except ValueError:
+                            self.variables[param_name] = 0
+                    elif param_type == 'Checkbox':
+                        self.variables[param_name] = default_value.lower() in ['true', '1', 'yes', 'on']
+                    elif param_type == 'Input (JSON)':
+                        try:
+                            self.variables[param_name] = json.loads(default_value)
+                        except json.JSONDecodeError:
+                            self.variables[param_name] = default_value
+                    else:
+                        self.variables[param_name] = default_value
+            
+            # Add constant variables
+            self.variables['PROFILE_ID'] = 'default_profile'
+            self.variables['PROFILE_NAME'] = 'Default Profile'
+            
+            self.log_message(f"Loaded {len(parameters)} parameters with default values", "SUCCESS")
+            
+        except Exception as e:
+            self.log_message(f"Error loading parameters: {str(e)}", "ERROR")
+
+    def resolve_variables(self, text):
+        """Resolve variables in text using ${variable} syntax"""
+        if not isinstance(text, str):
+            return text
+        
+        import re
+        
+        # Find all variable references
+        pattern = r'\$\{([^}]+)\}'
+        matches = re.findall(pattern, text)
+        
+        resolved_text = text
+        for var_name in matches:
+            if var_name in self.variables:
+                var_value = str(self.variables[var_name])
+                resolved_text = resolved_text.replace(f'${{{var_name}}}', var_value)
+                self.log_message(f"Resolved variable ${{{var_name}}} = {var_value}", "DEBUG")
+            else:
+                self.log_message(f"Variable ${{{var_name}}} not found", "WARNING")
+        
+        return resolved_text
 
     def run_automation_thread(self):
         """Chạy automation trong thread riêng với enhanced error handling"""

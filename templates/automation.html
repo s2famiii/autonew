@@ -892,6 +892,356 @@
             to { opacity: 1; transform: translateX(0); }
         }
 
+        /* Parameters Modal Styles */
+        .parameters-container {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .parameters-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .constant-variables {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .constant-variables label {
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .constant-tag {
+            background: #3b82f6;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .parameters-table {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .parameters-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .parameters-table th {
+            background: #f1f5f9;
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+            font-size: 13px;
+        }
+
+        .parameters-table td {
+            padding: 8px;
+            border-bottom: 1px solid #e5e7eb;
+            vertical-align: middle;
+        }
+
+        .parameters-table tr:hover {
+            background: #f9fafb;
+        }
+
+        .parameter-row-handle {
+            cursor: grab;
+            color: #9ca3af;
+            padding: 4px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .parameter-row-handle:hover {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .parameter-input {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .parameter-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        }
+
+        .parameter-type-select {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-size: 13px;
+            background: white;
+        }
+
+        .parameter-delete-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 6px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .parameter-delete-btn:hover {
+            background: #dc2626;
+        }
+
+        .expand-collapse-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            margin-right: 8px;
+            color: #6b7280;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .expand-collapse-btn:hover {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        /* Variable Button Styles */
+        .property-field-container {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .property-field-container .property-input {
+            flex: 1;
+        }
+
+        .variable-btn {
+            background: #f97316;
+            color: white;
+            border: none;
+            padding: 8px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .variable-btn:hover {
+            background: #ea580c;
+            transform: translateY(-1px);
+        }
+
+        /* Variable Selector Dropdown */
+        .variable-selector {
+            position: absolute;
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            min-width: 180px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .variable-selector-header {
+            padding: 8px 12px;
+            background: #f9fafb;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 12px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .variable-option {
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 13px;
+            border-bottom: 1px solid #f3f4f6;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .variable-option:hover {
+            background: #f3f4f6;
+        }
+
+        .variable-option:last-child {
+            border-bottom: none;
+        }
+
+        .variable-option-name {
+            font-family: 'Courier New', monospace;
+            color: #3b82f6;
+            font-weight: 500;
+        }
+
+        .variable-option-type {
+            font-size: 11px;
+            color: #6b7280;
+        }
+
+        /* Radio Button Styles */
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #374151;
+        }
+
+        .radio-option input[type="radio"] {
+            margin: 0;
+            width: auto;
+        }
+
+        /* Variable Mappings Styles */
+        .variable-mappings-container {
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .variable-mapping-row {
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .variable-mapping-row:last-of-type {
+            border-bottom: none;
+        }
+
+        .mapping-inputs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+        }
+
+        .mapping-input {
+            flex: 1;
+            min-width: 0;
+            padding: 6px 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .mapping-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+        }
+
+        .mapping-remove-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 6px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+
+        .mapping-remove-btn:hover {
+            background: #dc2626;
+        }
+
+        .variable-mapping-controls {
+            padding: 8px 12px;
+            background: #f9fafb;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .mapping-add-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .mapping-add-btn:hover {
+            background: #059669;
+        }
+
+        /* Enhanced Parameter Rows */
+        .parameter-detail-row {
+            background: #f8f9fa;
+        }
+
+        .parameter-detail-content {
+            padding: 15px 20px;
+        }
+
+        .parameter-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .option-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .option-group label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .expand-collapse-btn i {
+            transition: transform 0.2s ease;
+        }
+
+        .parameter-row:hover {
+            background: #f9fafb;
+        }
+
+        .parameter-row.expanded {
+            background: #f3f4f6;
+        }
+
         .alert-success { 
             background: #dcfce7; 
             color: #166534; 
@@ -1051,6 +1401,9 @@
                 <div class="section-header">
                     <h2><i class="fas fa-magic"></i> Create Enhanced Visual Automation Workflow</h2>
                     <div class="header-actions">
+                        <button id="parametersBtn" class="btn btn-secondary" onclick="openParametersModal()">
+                            <i class="fas fa-cog"></i> Parameters
+                        </button>
                         <button id="toggleWorkflowEditor" class="btn btn-primary">
                             <i class="fas fa-plus"></i> New Workflow
                         </button>
@@ -1166,6 +1519,9 @@
                                         </div>
                                         <div class="palette-item data" data-node-type="get_text" draggable="true">
                                             <i class="fas fa-font"></i><span>Get Text</span>
+                                        </div>
+                                        <div class="palette-item data" data-node-type="set_variable" draggable="true">
+                                            <i class="fas fa-code"></i><span>Set Variable</span>
                                         </div>
                                     </div>
 
@@ -1555,6 +1911,9 @@
                                     <div class="palette-item data" data-node-type="get_text" draggable="true">
                                         <i class="fas fa-font"></i><span>Get Text</span>
                                     </div>
+                                    <div class="palette-item data" data-node-type="set_variable" draggable="true">
+                                        <i class="fas fa-code"></i><span>Set Variable</span>
+                                    </div>
                                 </div>
 
                                 <!-- Control Flow -->
@@ -1691,6 +2050,60 @@
                     </div>
                     <button class="btn btn-success" onclick="importFromJson()">
                         <i class="fas fa-check"></i> Import
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Parameters Modal -->
+    <div id="parametersModal" class="modal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3><i class="fas fa-cog"></i> Tham số</h3>
+                <span class="close" onclick="closeModal('parametersModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="parameters-container">
+                    <div class="parameters-header">
+                        <div class="parameters-controls">
+                            <div class="constant-variables">
+                                <label>Constant variables:</label>
+                                <span class="constant-tag">PROFILE_ID</span>
+                                <span class="constant-tag">PROFILE_NAME</span>
+                            </div>
+                            <button class="btn btn-primary" onclick="addParameter()">
+                                <i class="fas fa-plus"></i> Thêm tham số
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="parameters-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th width="20px"></th>
+                                    <th width="120px">Tên biến</th>
+                                    <th width="100px">Nhãn</th>
+                                    <th width="120px">Kiểu</th>
+                                    <th width="150px">Placeholder</th>
+                                    <th width="150px">Giá trị mặc định</th>
+                                    <th width="40px"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="parametersTableBody">
+                                <!-- Parameters will be dynamically added here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="btn btn-success" onclick="saveParameters()">
+                        <i class="fas fa-save"></i> Lưu tham số
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('parametersModal')">
+                        <i class="fas fa-times"></i> Hủy
                     </button>
                 </div>
             </div>
@@ -1963,7 +2376,7 @@
                             'start': '▶️', 'open_browser': '🌐', 'wait': '⏱️', 'wait_element': '🔍',
                             'new_tab': '📑', 'activate_tab': '🔄', 'open_url': '🔗', 'close_tab': '❌',
                             'go_back': '⬅️', 'reload_page': '🔄', 'click': '👆', 'type_text': '⌨️',
-                            'scroll': '📜', 'press_key': '🔧', 'element_exists': '👁️', 'get_text': '📝',
+                            'scroll': '📜', 'press_key': '🔧', 'element_exists': '👁️', 'get_text': '📝', 'set_variable': '📝',
                             'upload': '📤', 'download': '📥', 'screenshot': '📷', 'javascript': '💻',
                             'condition': '🔀', 'loop': '🔄'
                         };
@@ -2095,6 +2508,239 @@
             if (loadingModal) {
                 loadingModal.remove();
             }
+        }
+
+        // Parameters Management Functions
+        let currentParameters = [];
+
+        function openParametersModal() {
+            loadCurrentParameters();
+            document.getElementById('parametersModal').style.display = 'block';
+        }
+
+        function loadCurrentParameters() {
+            // Load existing parameters if any
+            const tableBody = document.getElementById('parametersTableBody');
+            tableBody.innerHTML = '';
+            
+            currentParameters.forEach((param, index) => {
+                addParameterRow(param);
+            });
+            
+            // If no parameters, add one default row
+            if (currentParameters.length === 0) {
+                addParameter();
+            }
+        }
+
+        function addParameter() {
+            const newParam = {
+                name: '',
+                label: '',
+                type: 'Input (string)',
+                placeholder: '',
+                defaultValue: ''
+            };
+            currentParameters.push(newParam);
+            addParameterRow(newParam, currentParameters.length - 1);
+        }
+
+        function addParameterRow(param = null, index = -1) {
+            const tableBody = document.getElementById('parametersTableBody');
+            const row = document.createElement('tr');
+            row.className = 'parameter-row';
+            row.setAttribute('data-index', index === -1 ? currentParameters.length - 1 : index);
+            
+            if (index === -1) {
+                index = currentParameters.length - 1;
+            }
+            
+            // Create expandable row structure
+            row.innerHTML = `
+                <td>
+                    <button class="expand-collapse-btn" onclick="toggleParameterRow(${index})">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                    <div class="parameter-row-handle">
+                        <i class="fas fa-grip-vertical"></i>
+                    </div>
+                </td>
+                <td>
+                    <input type="text" class="parameter-input" placeholder="param" 
+                           value="${param?.name || ''}" 
+                           onchange="updateParameter(${index}, 'name', this.value)"
+                           onfocus="expandParameterRow(${index})">
+                </td>
+                <td>
+                    <input type="text" class="parameter-input" placeholder="label" 
+                           value="${param?.label || ''}"
+                           onchange="updateParameter(${index}, 'label', this.value)"
+                           onfocus="expandParameterRow(${index})">
+                </td>
+                <td>
+                    <select class="parameter-type-select" onchange="updateParameter(${index}, 'type', this.value); expandParameterRow(${index})">
+                        <option value="Input (string)" ${param?.type === 'Input (string)' ? 'selected' : ''}>Input (string)</option>
+                        <option value="Input (number)" ${param?.type === 'Input (number)' ? 'selected' : ''}>Input (number)</option>
+                        <option value="Input (JSON)" ${param?.type === 'Input (JSON)' ? 'selected' : ''}>Input (JSON)</option>
+                        <option value="Checkbox" ${param?.type === 'Checkbox' ? 'selected' : ''}>Checkbox</option>
+                        <option value="File Path" ${param?.type === 'File Path' ? 'selected' : ''}>File Path</option>
+                    </select>
+                </td>
+                <td>
+                    <input type="text" class="parameter-input" placeholder="Text" 
+                           value="${param?.placeholder || ''}"
+                           onchange="updateParameter(${index}, 'placeholder', this.value)"
+                           onfocus="expandParameterRow(${index})">
+                </td>
+                <td>
+                    <input type="text" class="parameter-input" placeholder="Text" 
+                           value="${param?.defaultValue || ''}"
+                           onchange="updateParameter(${index}, 'defaultValue', this.value)"
+                           onfocus="expandParameterRow(${index})">
+                </td>
+                <td>
+                    <button class="parameter-delete-btn" onclick="deleteParameter(${index})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            `;
+            
+            tableBody.appendChild(row);
+            
+            // Add expandable detail row (initially hidden)
+            const detailRow = document.createElement('tr');
+            detailRow.className = 'parameter-detail-row';
+            detailRow.id = `detail-row-${index}`;
+            detailRow.style.display = 'none';
+            detailRow.innerHTML = `
+                <td colspan="7" class="parameter-detail-content">
+                    <div class="parameter-options">
+                        <div class="option-group">
+                            <label>Validation Rules:</label>
+                            <input type="text" placeholder="Required, Min length, etc." class="parameter-input">
+                        </div>
+                        <div class="option-group">
+                            <label>Help Text:</label>
+                            <input type="text" placeholder="Description for this parameter" class="parameter-input">
+                        </div>
+                    </div>
+                </td>
+            `;
+            
+            tableBody.appendChild(detailRow);
+        }
+
+        function toggleParameterRow(index) {
+            const detailRow = document.getElementById(`detail-row-${index}`);
+            const expandBtn = document.querySelector(`tr[data-index="${index}"] .expand-collapse-btn i`);
+            
+            if (detailRow.style.display === 'none') {
+                expandParameterRow(index);
+            } else {
+                collapseParameterRow(index);
+            }
+        }
+
+        function expandParameterRow(index) {
+            const detailRow = document.getElementById(`detail-row-${index}`);
+            const expandBtn = document.querySelector(`tr[data-index="${index}"] .expand-collapse-btn i`);
+            
+            if (detailRow) {
+                detailRow.style.display = 'table-row';
+                expandBtn.className = 'fas fa-chevron-down';
+                
+                // Collapse other rows
+                document.querySelectorAll('.parameter-detail-row').forEach((row, idx) => {
+                    if (row.id !== `detail-row-${index}`) {
+                        row.style.display = 'none';
+                        const otherBtn = document.querySelector(`tr[data-index="${idx}"] .expand-collapse-btn i`);
+                        if (otherBtn) otherBtn.className = 'fas fa-chevron-right';
+                    }
+                });
+            }
+        }
+
+        function collapseParameterRow(index) {
+            const detailRow = document.getElementById(`detail-row-${index}`);
+            const expandBtn = document.querySelector(`tr[data-index="${index}"] .expand-collapse-btn i`);
+            
+            if (detailRow) {
+                detailRow.style.display = 'none';
+                expandBtn.className = 'fas fa-chevron-right';
+            }
+        }
+
+        function updateParameter(index, field, value) {
+            if (currentParameters[index]) {
+                currentParameters[index][field] = value;
+            }
+        }
+
+        function deleteParameter(index) {
+            if (currentParameters.length > 1) {
+                currentParameters.splice(index, 1);
+                loadCurrentParameters(); // Refresh the table
+            }
+        }
+
+        function saveParameters() {
+            // Validate parameters
+            const validParams = currentParameters.filter(param => 
+                param.name && param.name.trim() !== ''
+            );
+            
+            if (validParams.length === 0) {
+                alert('Please add at least one parameter with a name.');
+                return;
+            }
+            
+            // Check for duplicate names
+            const names = validParams.map(p => p.name);
+            const duplicates = names.filter((name, index) => names.indexOf(name) !== index);
+            if (duplicates.length > 0) {
+                alert(`Duplicate parameter names found: ${duplicates.join(', ')}`);
+                return;
+            }
+            
+            // Save to workflow editor if available
+            if (workflowEditor) {
+                workflowEditor.setParameters(validParams);
+            }
+            if (editWorkflowEditor) {
+                editWorkflowEditor.setParameters(validParams);
+            }
+            
+            // Update current parameters
+            currentParameters = validParams;
+            
+            // Close modal
+            closeModal('parametersModal');
+            
+            // Show success message
+            const alert = document.createElement('div');
+            alert.className = 'alert alert-success';
+            alert.innerHTML = `
+                <i class="fas fa-check-circle"></i>
+                Parameters saved successfully! (${validParams.length} parameters)
+                <button class="close-alert" onclick="this.parentElement.remove()">&times;</button>
+            `;
+            
+            const flashContainer = document.querySelector('.flash-messages') || 
+                                 (() => {
+                                     const container = document.createElement('div');
+                                     container.className = 'flash-messages';
+                                     document.body.appendChild(container);
+                                     return container;
+                                 })();
+            
+            flashContainer.appendChild(alert);
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                if (alert.parentElement) {
+                    alert.remove();
+                }
+            }, 5000);
         }
 
         function showSuccessMessage(message) {
