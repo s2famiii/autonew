@@ -132,23 +132,15 @@ class AutomationApp:
         self.download_btn = ttk.Button(config_frame, text="Browse", 
                                       command=self.browse_download_path, state="disabled")
         
-        # Enhanced Control Frame
+        # Enhanced Control Frame - Single Task Creation Button
         control_frame = ttk.Frame(main_frame)
         control_frame.grid(row=4, column=0, columnspan=3, pady=(0, 10))
         
-        self.run_btn = ttk.Button(control_frame, text="RUN AUTOMATION", 
-                                 command=self.run_automation, state="disabled",
-                                 style="Accent.TButton")
-        self.run_btn.pack(side=tk.LEFT, padx=(0, 10))
-        
-        self.stop_btn = ttk.Button(control_frame, text="STOP", 
-                                  command=self.stop_automation, state="disabled")
-        self.stop_btn.pack(side=tk.LEFT, padx=(0, 10))
-        
-        # Debug variables button
-        self.debug_btn = ttk.Button(control_frame, text="VIEW VARIABLES", 
-                                   command=self.show_variables, state="disabled")
-        self.debug_btn.pack(side=tk.LEFT)
+        # Single "Tạo task" button
+        self.create_task_btn = ttk.Button(control_frame, text="🚀 Tạo task", 
+                                         command=self.create_task, state="disabled",
+                                         style="Accent.TButton")
+        self.create_task_btn.pack(expand=True)
         
         # Status and Log Frame
         log_frame = ttk.LabelFrame(main_frame, text="Status & Logs", padding="10")
@@ -157,7 +149,7 @@ class AutomationApp:
         log_frame.rowconfigure(1, weight=1)
         
         # Status bar
-        self.status_var = tk.StringVar(value="Ready")
+        self.status_var = tk.StringVar(value="Ready to create task...")
         status_label = ttk.Label(log_frame, textvariable=self.status_var, 
                                 font=("Arial", 10, "bold"))
         status_label.grid(row=0, column=0, sticky=tk.W, pady=(0, 5))
@@ -306,8 +298,8 @@ class AutomationApp:
             self.download_entry.config(state="disabled")
             self.download_btn.config(state="disabled")
         
-        # Enable buttons
-        self.run_btn.config(state="normal")
+        # Enable task creation button
+        self.create_task_btn.config(state="normal")
     
     def convert_visual_to_linear(self, visual_data):
         """Chuyển đổi visual workflow thành linear steps để thực thi"""
@@ -398,6 +390,245 @@ class AutomationApp:
             self.download_path.set(folder)
             self.log_message(f"Download path set to: {folder}")
     
+    def create_task(self):
+        """Hiển thị dialog tạo task với parameter configuration"""
+        if not self.selected_scenario:
+            messagebox.showwarning("No Selection", "Please select a scenario first")
+            return
+        
+        # Parse workflow để lấy parameters từ Start node
+        steps_data = self.selected_scenario.get('steps', [])
+        if isinstance(steps_data, str):
+            try:
+                steps_data = json.loads(steps_data)
+            except json.JSONDecodeError:
+                messagebox.showerror("Invalid Data", "Selected scenario contains invalid JSON data")
+                return
+        
+        parameters = []
+        
+        # Tìm Start node và lấy parameters
+        if isinstance(steps_data, dict) and steps_data.get('workflow_type') == 'visual':
+            # Visual workflow
+            if 'nodes' in steps_data:
+                for node in steps_data['nodes']:
+                    if node.get('type') == 'start' and 'data' in node and 'parameters' in node['data']:
+                        parameters = node['data']['parameters']
+                        break
+        
+        if not parameters:
+            # Nếu không có parameters, chạy trực tiếp automation
+            self.log_message("No parameters found, running automation directly...")
+            self.run_automation_direct()
+            return
+        
+        # Tạo dialog cấu hình task
+        self.show_task_configuration_dialog(parameters)
+    
+    def show_task_configuration_dialog(self, parameters):
+        """Hiển thị dialog cấu hình task với dynamic form"""
+        task_window = tk.Toplevel(self.root)
+        task_window.title(f"Task Configuration - {self.selected_scenario['name']}")
+        task_window.geometry("600x500")
+        task_window.transient(self.root)
+        task_window.grab_set()
+        
+        # Main frame
+        main_frame = ttk.Frame(task_window, padding="20")
+        main_frame.pack(fill=tk.BOTH, expand=True)
+        
+        # Title
+        title_label = ttk.Label(main_frame, text=f"Configure Task: {self.selected_scenario['name']}", 
+                               font=("Arial", 14, "bold"))
+        title_label.pack(pady=(0, 20))
+        
+        # Scrollable frame for parameters
+        canvas = tk.Canvas(main_frame)
+        scrollbar = ttk.Scrollbar(main_frame, orient="vertical", command=canvas.yview)
+        scrollable_frame = ttk.Frame(canvas)
+        
+        scrollable_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+        
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+        
+        # Thread count configuration
+        thread_frame = ttk.LabelFrame(scrollable_frame, text="Execution Settings", padding="10")
+        thread_frame.pack(fill=tk.X, pady=(0, 15))
+        
+        ttk.Label(thread_frame, text="Number of Threads:").pack(anchor=tk.W)
+        thread_var = tk.IntVar(value=1)
+        thread_spinbox = ttk.Spinbox(thread_frame, from_=1, to=10, textvariable=thread_var, width=10)
+        thread_spinbox.pack(anchor=tk.W, pady=(5, 0))
+        
+        # Parameters configuration
+        param_vars = {}
+        
+        if parameters:
+            params_frame = ttk.LabelFrame(scrollable_frame, text="Workflow Parameters", padding="10")
+            params_frame.pack(fill=tk.X, pady=(0, 15))
+            
+            for i, param in enumerate(parameters):
+                param_name = param.get('name', f'param_{i}')
+                param_type = param.get('type', 'string')
+                default_value = param.get('defaultValue', '')
+                
+                # Parameter label
+                param_label = ttk.Label(params_frame, text=f"{param_name} ({param_type}):")
+                param_label.pack(anchor=tk.W, pady=(5, 0))
+                
+                # Parameter input based on type
+                if param_type == 'file_path':
+                    frame = ttk.Frame(params_frame)
+                    frame.pack(fill=tk.X, pady=(5, 10))
+                    
+                    var = tk.StringVar(value=default_value)
+                    entry = ttk.Entry(frame, textvariable=var)
+                    entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
+                    
+                    browse_btn = ttk.Button(frame, text="Browse", 
+                                          command=lambda v=var: self.browse_file_for_param(v))
+                    browse_btn.pack(side=tk.RIGHT, padx=(5, 0))
+                    
+                    param_vars[param_name] = var
+                    
+                elif param_type == 'number':
+                    var = tk.DoubleVar(value=float(default_value) if default_value else 0)
+                    spinbox = ttk.Spinbox(params_frame, from_=0, to=999999, textvariable=var)
+                    spinbox.pack(fill=tk.X, pady=(5, 10))
+                    param_vars[param_name] = var
+                    
+                else:  # string
+                    var = tk.StringVar(value=default_value)
+                    entry = ttk.Entry(params_frame, textvariable=var)
+                    entry.pack(fill=tk.X, pady=(5, 10))
+                    param_vars[param_name] = var
+        
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        
+        # Buttons frame
+        buttons_frame = ttk.Frame(main_frame)
+        buttons_frame.pack(fill=tk.X, pady=(20, 0))
+        
+        # Cancel button
+        cancel_btn = ttk.Button(buttons_frame, text="Cancel", 
+                               command=task_window.destroy)
+        cancel_btn.pack(side=tk.RIGHT, padx=(10, 0))
+        
+        # Execute button
+        execute_btn = ttk.Button(buttons_frame, text="Execute Task", 
+                                command=lambda: self.execute_task_with_config(
+                                    task_window, thread_var.get(), param_vars),
+                                style="Accent.TButton")
+        execute_btn.pack(side=tk.RIGHT)
+        
+    def browse_file_for_param(self, var):
+        """Browse file for parameter"""
+        filename = filedialog.askopenfilename(
+            title="Select File",
+            filetypes=[
+                ("Text files", "*.txt"),
+                ("All files", "*.*")
+            ]
+        )
+        if filename:
+            var.set(filename)
+    
+    def execute_task_with_config(self, dialog_window, thread_count, param_vars):
+        """Execute task with user configuration"""
+        # Collect parameter values
+        parameter_values = {}
+        for param_name, var in param_vars.items():
+            parameter_values[param_name] = var.get()
+        
+        # Store configuration
+        self.task_config = {
+            'thread_count': thread_count,
+            'parameters': parameter_values
+        }
+        
+        # Close dialog
+        dialog_window.destroy()
+        
+        # Log configuration
+        self.log_message(f"Task Configuration:", "INFO")
+        self.log_message(f"  Threads: {thread_count}", "INFO")
+        for param_name, value in parameter_values.items():
+            self.log_message(f"  {param_name}: {value}", "INFO")
+        
+        # Execute automation with configuration
+        self.run_automation_with_config()
+    
+    def run_automation_with_config(self):
+        """Run automation with task configuration"""
+        # Set variables from parameters
+        if hasattr(self, 'task_config') and self.task_config:
+            for param_name, value in self.task_config['parameters'].items():
+                self.variables[param_name] = value
+        
+        # For now, run single thread (multi-threading can be added later)
+        self.run_automation_direct()
+    
+    def run_automation_direct(self):
+        """Run automation directly without dialog (renamed from run_automation)"""
+        if not self.selected_scenario:
+            messagebox.showwarning("No Selection", "Please select a scenario first")
+            return
+        
+        # Enhanced validation
+        steps_data = self.selected_scenario.get('steps', [])
+        if isinstance(steps_data, str):
+            try:
+                steps_data = json.loads(steps_data)
+            except json.JSONDecodeError:
+                messagebox.showerror("Invalid Data", "Selected scenario contains invalid JSON data")
+                return
+        
+        # Convert and validate steps
+        if isinstance(steps_data, dict) and steps_data.get('workflow_type') == 'visual':
+            steps = self.convert_visual_to_linear(steps_data)
+        else:
+            steps = steps_data if isinstance(steps_data, list) else []
+        
+        if not steps:
+            messagebox.showwarning("Empty Workflow", "No executable steps found in the selected workflow")
+            return
+        
+        # Check configuration requirements
+        needs_upload = any(step.get('type') == 'upload' for step in steps)
+        needs_download = any(step.get('type') == 'download' for step in steps)
+        
+        if needs_upload and not self.upload_folder.get():
+            messagebox.showwarning("Configuration Error", "Please select an upload folder")
+            return
+        
+        if needs_download and not self.download_path.get():
+            messagebox.showwarning("Configuration Error", "Please select a download path")
+            return
+        
+        # Clear logs
+        self.log_text.config(state="normal")
+        self.log_text.delete(1.0, tk.END)
+        self.log_text.config(state="disabled")
+        
+        # Reset execution state
+        self.execution_stopped = False
+        
+        # Update UI state (disable task creation during execution)
+        self.create_task_btn.config(state="disabled")
+        
+        # Start automation in separate thread
+        self.log_message(f"Starting automation: {self.selected_scenario['name']}", "INFO")
+        self.log_message(f"Total steps to execute: {len(steps)}", "INFO")
+        
+        automation_thread = threading.Thread(target=self.run_automation_thread)
+        automation_thread.daemon = True
+        automation_thread.start()
+
     def setup_webdriver(self):
         """Thiết lập WebDriver với cải tiến"""
         try:
@@ -505,6 +736,10 @@ class AutomationApp:
                 return self.execute_download(step)
             elif step_type == 'screenshot':
                 return self.execute_screenshot(step)
+            elif step_type == 'read_file_text':
+                return self.execute_read_file_text(step)
+            elif step_type == 'file_action':
+                return self.execute_file_action(step)
             
             # CONTROL FLOW
             elif step_type == 'javascript':
@@ -1073,6 +1308,179 @@ class AutomationApp:
         
         return True
 
+    def execute_read_file_text(self, step):
+        """Đọc nội dung file text với split delimiter và variable mapping"""
+        file_path = step.get('file_path', '')
+        file_path = self.resolve_variables(file_path)
+        mode = step.get('mode', 'single_line')  # single_line or full_file
+        random_line = step.get('random', False)
+        remove_after_read = step.get('remove_after_read', False)
+        delimiter = step.get('delimiter', '\\n')
+        variable_mappings = step.get('variable_mappings', [])
+        
+        if not file_path:
+            self.log_message("No file path provided for read_file_text", "WARNING")
+            return True
+        
+        try:
+            if not os.path.exists(file_path):
+                raise Exception(f"File not found: {file_path}")
+            
+            self.log_message(f"Reading file: {file_path}")
+            
+            with open(file_path, 'r', encoding='utf-8') as f:
+                lines = f.readlines()
+            
+            if not lines:
+                self.log_message("File is empty", "WARNING")
+                return True
+            
+            content = ""
+            line_to_remove = None
+            
+            if mode == 'single_line':
+                if random_line:
+                    import random
+                    selected_line = random.choice(lines)
+                    line_to_remove = selected_line
+                else:
+                    selected_line = lines[0]  # First line
+                    line_to_remove = selected_line
+                
+                content = selected_line.strip()
+                self.log_message(f"Read line: {content}")
+                
+            else:  # full_file
+                content = ''.join(lines).strip()
+                self.log_message(f"Read full file ({len(lines)} lines)")
+            
+            # Split content by delimiter if specified
+            if delimiter and delimiter != '\\n' and variable_mappings:
+                # Replace \\n with actual newline
+                actual_delimiter = delimiter.replace('\\n', '\n')
+                parts = content.split(actual_delimiter)
+                
+                self.log_message(f"Split into {len(parts)} parts using delimiter '{delimiter}'")
+                
+                # Map parts to variables
+                for mapping in variable_mappings:
+                    part_index = int(mapping.get('line_part', 0))
+                    variable_name = mapping.get('variable_name', '')
+                    
+                    if variable_name and part_index < len(parts):
+                        part_value = parts[part_index].strip()
+                        self.variables[variable_name] = part_value
+                        self.log_message(f"Mapped part {part_index} → {variable_name}: '{part_value}'", "SUCCESS")
+            else:
+                # Save entire content to first variable mapping if available
+                if variable_mappings and len(variable_mappings) > 0:
+                    variable_name = variable_mappings[0].get('variable_name', 'file_content')
+                    self.variables[variable_name] = content
+                    self.log_message(f"Saved content to variable '{variable_name}'", "SUCCESS")
+            
+            # Remove line from file if requested (only for single_line mode)
+            if remove_after_read and mode == 'single_line' and line_to_remove:
+                try:
+                    remaining_lines = [line for line in lines if line != line_to_remove]
+                    with open(file_path, 'w', encoding='utf-8') as f:
+                        f.writelines(remaining_lines)
+                    self.log_message(f"Removed line from file", "SUCCESS")
+                except Exception as e:
+                    self.log_message(f"Failed to remove line: {str(e)}", "WARNING")
+            
+            return True
+            
+        except Exception as e:
+            error_msg = f"Error reading file: {str(e)}"
+            self.log_message(error_msg, "ERROR")
+            raise Exception(error_msg)
+
+    def execute_file_action(self, step):
+        """Thực hiện các thao tác file: write hoặc delete"""
+        action = step.get('action', 'write')  # write or delete
+        file_path = step.get('file_path', '')
+        file_path = self.resolve_variables(file_path)
+        source_variable = step.get('source_variable', '')
+        file_format = step.get('file_format', 'txt')  # txt, csv, json
+        write_mode = step.get('write_mode', 'append')  # overwrite or append
+        append_mode = step.get('append_mode', 'new_line')  # new_line or same_line
+        
+        if not file_path:
+            self.log_message("No file path provided for file_action", "WARNING")
+            return True
+        
+        try:
+            if action == 'delete':
+                if os.path.exists(file_path):
+                    os.remove(file_path)
+                    self.log_message(f"File deleted: {file_path}", "SUCCESS")
+                else:
+                    self.log_message(f"File not found (already deleted?): {file_path}", "WARNING")
+                return True
+            
+            elif action == 'write':
+                if not source_variable:
+                    self.log_message("No source variable provided for write action", "WARNING")
+                    return True
+                
+                # Get data from variable
+                if source_variable not in self.variables:
+                    raise Exception(f"Source variable '{source_variable}' not found")
+                
+                data = self.variables[source_variable]
+                self.log_message(f"Writing data from variable '{source_variable}' to file: {file_path}")
+                
+                # Ensure directory exists
+                os.makedirs(os.path.dirname(file_path), exist_ok=True)
+                
+                # Format data based on file format
+                if file_format == 'json':
+                    if not isinstance(data, (dict, list)):
+                        # Try to parse as JSON if it's a string
+                        try:
+                            data = json.loads(str(data))
+                        except json.JSONDecodeError:
+                            # Wrap in JSON structure
+                            data = {"value": str(data)}
+                    
+                    formatted_data = json.dumps(data, indent=2, ensure_ascii=False)
+                    
+                elif file_format == 'csv':
+                    # Simple CSV format
+                    if isinstance(data, (list, tuple)):
+                        formatted_data = ','.join(str(item) for item in data)
+                    else:
+                        formatted_data = str(data)
+                
+                else:  # txt format
+                    formatted_data = str(data)
+                
+                # Write to file
+                if write_mode == 'overwrite' or not os.path.exists(file_path):
+                    mode = 'w'
+                    formatted_data_final = formatted_data
+                else:  # append mode
+                    mode = 'a'
+                    if append_mode == 'new_line':
+                        formatted_data_final = '\n' + formatted_data
+                    else:  # same_line
+                        formatted_data_final = formatted_data
+                
+                with open(file_path, mode, encoding='utf-8') as f:
+                    f.write(formatted_data_final)
+                
+                self.log_message(f"Data written successfully ({write_mode} mode)", "SUCCESS")
+                return True
+            
+            else:
+                self.log_message(f"Unknown file action: {action}", "WARNING")
+                return True
+                
+        except Exception as e:
+            error_msg = f"Error in file action: {str(e)}"
+            self.log_message(error_msg, "ERROR")
+            raise Exception(error_msg)
+
     # CONTROL FLOW IMPLEMENTATION
     def execute_javascript(self, step):
         """Thực thi JavaScript với return value support"""
@@ -1304,9 +1712,7 @@ class AutomationApp:
     
     def automation_finished(self):
         """Xử lý khi automation kết thúc"""
-        self.run_btn.config(state="normal")
-        self.stop_btn.config(state="disabled")
-        self.debug_btn.config(state="disabled")
+        self.create_task_btn.config(state="normal")
         
         if hasattr(self, 'driver') and self.driver:
             try:
@@ -1319,89 +1725,7 @@ class AutomationApp:
                 self.tab_handles = {}
                 self.variables = {}
     
-    def run_automation(self):
-        """Bắt đầu chạy automation với enhanced validation"""
-        if not self.selected_scenario:
-            messagebox.showwarning("No Selection", "Please select a scenario first")
-            return
-        
-        # Enhanced validation
-        steps_data = self.selected_scenario.get('steps', [])
-        if isinstance(steps_data, str):
-            try:
-                steps_data = json.loads(steps_data)
-            except json.JSONDecodeError:
-                messagebox.showerror("Invalid Data", "Selected scenario contains invalid JSON data")
-                return
-        
-        # Convert and validate steps
-        if isinstance(steps_data, dict) and steps_data.get('workflow_type') == 'visual':
-            steps = self.convert_visual_to_linear(steps_data)
-        else:
-            steps = steps_data if isinstance(steps_data, list) else []
-        
-        if not steps:
-            messagebox.showwarning("Empty Workflow", "No executable steps found in the selected workflow")
-            return
-        
-        # Check configuration requirements
-        needs_upload = any(step.get('type') == 'upload' for step in steps)
-        needs_download = any(step.get('type') == 'download' for step in steps)
-        
-        if needs_upload and not self.upload_folder.get():
-            messagebox.showwarning("Configuration Error", "Please select an upload folder")
-            return
-        
-        if needs_download and not self.download_path.get():
-            messagebox.showwarning("Configuration Error", "Please select a download path")
-            return
-        
-        # Clear logs
-        self.log_text.config(state="normal")
-        self.log_text.delete(1.0, tk.END)
-        self.log_text.config(state="disabled")
-        
-        # Reset execution state
-        self.execution_stopped = False
-        
-        # Update UI state
-        self.run_btn.config(state="disabled")
-        self.stop_btn.config(state="normal")
-        self.debug_btn.config(state="normal")
-        
-        # Start automation in separate thread
-        self.log_message(f"Starting automation: {self.selected_scenario['name']}", "INFO")
-        self.log_message(f"Total steps to execute: {len(steps)}", "INFO")
-        
-        automation_thread = threading.Thread(target=self.run_automation_thread)
-        automation_thread.daemon = True
-        automation_thread.start()
-    
-    def stop_automation(self):
-        """Dừng automation"""
-        try:
-            self.execution_stopped = True
-            self.log_message("Stop signal sent - automation will stop after current step", "WARNING")
-            
-            if hasattr(self, 'driver') and self.driver:
-                # Give some time for current step to finish
-                def force_stop():
-                    time.sleep(2)
-                    try:
-                        if hasattr(self, 'driver') and self.driver:
-                            self.driver.quit()
-                            self.driver = None
-                    except:
-                        pass
-                
-                stop_thread = threading.Thread(target=force_stop)
-                stop_thread.daemon = True
-                stop_thread.start()
-            
-            self.update_status("Stopping...")
-            
-        except Exception as e:
-            self.log_message(f"Error stopping automation: {str(e)}", "ERROR")
+
 
 def main():
     """Hàm main với enhanced error handling"""

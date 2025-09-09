@@ -310,7 +310,8 @@ class VisualWorkflowEditor {
             'press_key': 'keyboard',
             'element_exists': 'data', 'get_text': 'data', 'set_variable': 'data',
             'condition': 'control', 'loop': 'control', 'javascript': 'control',
-            'upload': 'file', 'download': 'file', 'screenshot': 'file'
+            'upload': 'file', 'download': 'file', 'screenshot': 'file',
+            'read_file_text': 'file', 'file_action': 'file'
         };
         return categories[type] || 'basic';
     }
@@ -725,6 +726,9 @@ class VisualWorkflowEditor {
                     <p><i class="fas fa-info-circle"></i> This is the workflow start point. All execution begins here.</p>
                 </div>
             `;
+            
+            // Parameter Management for Start Node
+            html += this.createParameterManagement(nodeId, node.data.parameters || []);
         } else {
             config.fields.forEach(field => {
                 const value = node.data[field.name] || field.defaultValue || '';
@@ -910,6 +914,134 @@ class VisualWorkflowEditor {
         }
     }
 
+    createParameterManagement(nodeId, parameters) {
+        const editorInstance = this.mode === 'edit' ? 'editWorkflowEditor' : 'workflowEditor';
+        
+        let html = `
+            <div class="property-group">
+                <label class="property-label">
+                    <i class="fas fa-cog"></i> Parameter Management:
+                </label>
+                <div class="parameter-management-container" id="param_${nodeId}_container">
+        `;
+        
+        // Display existing parameters
+        if (parameters.length > 0) {
+            html += `
+                <div class="parameters-table">
+                    <div class="parameters-header">
+                        <div class="param-col">Tên biến</div>
+                        <div class="param-col">Kiểu chọn</div>
+                        <div class="param-col">Giá trị</div>
+                        <div class="param-col"></div>
+                    </div>
+            `;
+            
+            parameters.forEach((param, index) => {
+                html += `
+                    <div class="parameter-row" data-index="${index}">
+                        <input type="text" class="param-name-input" value="${param.name || ''}" 
+                               placeholder="Tên biến" data-field="name" data-index="${index}">
+                        <select class="param-type-select" data-field="type" data-index="${index}">
+                            <option value="file_path" ${param.type === 'file_path' ? 'selected' : ''}>File Path</option>
+                            <option value="string" ${param.type === 'string' ? 'selected' : ''}>String</option>
+                            <option value="number" ${param.type === 'number' ? 'selected' : ''}>Number</option>
+                        </select>
+                        <input type="text" class="param-value-input" value="${param.defaultValue || ''}" 
+                               placeholder="(để trống)" data-field="defaultValue" data-index="${index}">
+                        <button type="button" class="parameter-delete-btn" onclick="${editorInstance}.removeParameter('${nodeId}', ${index})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            
+            html += `</div>`;
+        }
+        
+        html += `
+                <div class="parameter-controls">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="${editorInstance}.addParameter('${nodeId}')">
+                        <i class="fas fa-plus"></i> Thêm tham số
+                    </button>
+                </div>
+            </div>
+            <small class="property-help">
+                Define parameters that users can configure when creating tasks. 
+                These will be available as variables throughout the workflow.
+            </small>
+        </div>
+        `;
+        
+        // Add event listeners for parameter changes
+        setTimeout(() => {
+            const container = document.getElementById(`param_${nodeId}_container`);
+            if (container) {
+                container.addEventListener('input', (e) => {
+                    if (e.target.classList.contains('param-name-input') || 
+                        e.target.classList.contains('param-type-select') || 
+                        e.target.classList.contains('param-value-input')) {
+                        this.updateParameters(nodeId);
+                    }
+                });
+            }
+        }, 100);
+        
+        return html;
+    }
+
+    addParameter(nodeId) {
+        const node = this.nodes.get(nodeId);
+        if (!node) return;
+        
+        if (!node.data.parameters) {
+            node.data.parameters = [];
+        }
+        
+        node.data.parameters.push({
+            name: '',
+            type: 'string',
+            defaultValue: ''
+        });
+        
+        this.showNodeProperties(nodeId); // Refresh the properties panel
+    }
+
+    removeParameter(nodeId, index) {
+        const node = this.nodes.get(nodeId);
+        if (!node || !node.data.parameters) return;
+        
+        node.data.parameters.splice(index, 1);
+        this.showNodeProperties(nodeId); // Refresh the properties panel
+        this.updateWorkflowData();
+    }
+
+    updateParameters(nodeId) {
+        const container = document.getElementById(`param_${nodeId}_container`);
+        const rows = container.querySelectorAll('.parameter-row');
+        const parameters = [];
+        
+        rows.forEach(row => {
+            const nameInput = row.querySelector('.param-name-input');
+            const typeSelect = row.querySelector('.param-type-select');
+            const valueInput = row.querySelector('.param-value-input');
+            
+            if (nameInput && typeSelect && valueInput) {
+                parameters.push({
+                    name: nameInput.value,
+                    type: typeSelect.value,
+                    defaultValue: valueInput.value
+                });
+            }
+        });
+        
+        const node = this.nodes.get(nodeId);
+        if (node) {
+            node.data.parameters = parameters;
+            this.updateWorkflowData();
+        }
+    }
+
     updateNodeData(nodeId, fieldName, value) {
         const node = this.nodes.get(nodeId);
         if (node) {
@@ -951,9 +1083,12 @@ class VisualWorkflowEditor {
             'start': {
                 title: 'Start',
                 icon: 'fas fa-play',
-                description: 'Workflow start point',
-                defaultData: {},
-                fields: []
+                description: 'Workflow start point with parameters',
+                defaultData: { parameters: [] },
+                fields: [
+                    { name: 'parameters', label: 'Parameters', type: 'parameter_management', defaultValue: [],
+                      description: 'Define workflow parameters that users can configure at runtime' }
+                ]
             },
             
             // BASIC ACTIONS
@@ -1368,6 +1503,78 @@ class VisualWorkflowEditor {
                       placeholder: 'console.log("Hello World");', description: 'JavaScript code to execute in browser context' },
                     { name: 'return_variable', label: 'Return Variable (optional)', type: 'text', defaultValue: '',
                       placeholder: 'js_result', description: 'Variable name to store script return value' }
+                ]
+            },
+
+            // FILE I/O NODES (NEW)
+            'read_file_text': {
+                title: 'Read File Text',
+                icon: 'fas fa-file-text',
+                description: 'Read content from text file',
+                defaultData: { 
+                    file_path: '', 
+                    mode: 'single_line', 
+                    random: false, 
+                    remove_after_read: false, 
+                    delimiter: '\\n', 
+                    variable_mappings: []
+                },
+                fields: [
+                    { name: 'file_path', label: 'File Path', type: 'text', required: true,
+                      placeholder: '${input_file}', description: 'Path to the text file to read from' },
+                    { name: 'mode', label: 'Read Mode', type: 'radio', defaultValue: 'single_line',
+                      options: [
+                          { value: 'single_line', label: 'Read Single Line' },
+                          { value: 'full_file', label: 'Read Full File' }
+                      ], description: 'Choose whether to read one line or entire file' },
+                    { name: 'random', label: 'Random Line', type: 'checkbox', defaultValue: false,
+                      description: 'Pick a random line when reading single line' },
+                    { name: 'remove_after_read', label: 'Remove After Read', type: 'checkbox', defaultValue: false,
+                      description: 'Delete the line from file after reading (prevents re-reading)' },
+                    { name: 'delimiter', label: 'Data Delimiter', type: 'text', defaultValue: '|',
+                      placeholder: '|', description: 'Character to split line data (e.g., | for email|password)' },
+                    { name: 'variable_mappings', label: 'Variable Assignments', type: 'variable_mappings', defaultValue: [],
+                      description: 'Map split data parts to variables (Part 0 → email, Part 1 → password)' }
+                ]
+            },
+            'file_action': {
+                title: 'File Action',
+                icon: 'fas fa-file-edit',
+                description: 'Write or delete file operations',
+                defaultData: { 
+                    action: 'write', 
+                    file_path: '', 
+                    source_variable: '', 
+                    file_format: 'txt', 
+                    write_mode: 'append', 
+                    append_mode: 'new_line'
+                },
+                fields: [
+                    { name: 'action', label: 'Action Type', type: 'radio', defaultValue: 'write',
+                      options: [
+                          { value: 'write', label: 'Write to File' },
+                          { value: 'delete', label: 'Delete File' }
+                      ], description: 'Choose the file operation to perform' },
+                    { name: 'file_path', label: 'File Path', type: 'text', required: true,
+                      placeholder: '${output_file}', description: 'Path to the target file' },
+                    { name: 'source_variable', label: 'Source Data Variable', type: 'text', defaultValue: '',
+                      placeholder: 'processed_data', description: 'Variable containing the data to write' },
+                    { name: 'file_format', label: 'File Format', type: 'radio', defaultValue: 'txt',
+                      options: [
+                          { value: 'txt', label: 'TXT' },
+                          { value: 'csv', label: 'CSV' },
+                          { value: 'json', label: 'JSON' }
+                      ], description: 'Output file format' },
+                    { name: 'write_mode', label: 'Write Mode', type: 'radio', defaultValue: 'append',
+                      options: [
+                          { value: 'overwrite', label: 'Overwrite' },
+                          { value: 'append', label: 'Append' }
+                      ], description: 'How to write data to existing file' },
+                    { name: 'append_mode', label: 'Append Mode', type: 'radio', defaultValue: 'new_line',
+                      options: [
+                          { value: 'new_line', label: 'New Line' },
+                          { value: 'same_line', label: 'Same Line' }
+                      ], description: 'How to append data when using append mode' }
                 ]
             }
         };

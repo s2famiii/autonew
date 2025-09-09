@@ -1208,3 +1208,150 @@ body {
     background: #e3f2fd !important;
     border: 2px dashed #2196f3 !important;
 }
+
+/* Parameter Management Styles */
+.parameter-management-container {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 8px;
+}
+
+.parameters-table {
+    margin-bottom: 16px;
+}
+
+.parameters-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 50px;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 2px solid #dee2e6;
+    font-weight: 600;
+    font-size: 14px;
+    color: #495057;
+}
+
+.parameter-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 50px;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #e9ecef;
+    align-items: center;
+}
+
+.param-name-input, .param-value-input {
+    padding: 8px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.param-type-select {
+    padding: 8px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 14px;
+    background: white;
+}
+
+.parameter-delete-btn {
+    background: #dc3545;
+    color: white;
+    border: none;
+    padding: 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s ease;
+}
+
+.parameter-delete-btn:hover {
+    background: #c82333;
+    transform: scale(1.05);
+}
+
+.parameter-controls {
+    text-align: center;
+    padding-top: 8px;
+    border-top: 1px solid #e9ecef;
+}
+
+.param-col {
+    font-weight: 600;
+    color: #495057;
+    font-size: 13px;
+}
+
+/* Variable Mappings Enhanced Styles */
+.variable-mappings-container {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    padding: 12px;
+}
+
+.variable-mapping-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 8px;
+    background: white;
+    border-radius: 4px;
+    border: 1px solid #e9ecef;
+}
+
+.mapping-inputs {
+    display: flex;
+    gap: 8px;
+    flex: 1;
+    align-items: center;
+}
+
+.mapping-input {
+    flex: 1;
+    padding: 6px 10px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.mapping-remove-btn {
+    background: #dc3545;
+    color: white;
+    border: none;
+    padding: 6px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 11px;
+    margin-left: 8px;
+}
+
+.mapping-remove-btn:hover {
+    background: #c82333;
+}
+
+.variable-mapping-controls {
+    margin-top: 12px;
+    text-align: center;
+    padding-top: 8px;
+    border-top: 1px solid #e9ecef;
+}
+
+.mapping-add-btn {
+    background: #28a745;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s ease;
+}
+
+.mapping-add-btn:hover {
+    background: #218838;
+    transform: translateY(-1px);
+}
