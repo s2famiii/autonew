@@ -741,6 +741,10 @@ class AutomationApp:
             elif step_type == 'file_action':
                 return self.execute_file_action(step)
             
+            # BROWSER OPERATIONS (NEW)
+            elif step_type == 'cookie_management':
+                return self.execute_cookie_management(step)
+            
             # CONTROL FLOW
             elif step_type == 'javascript':
                 return self.execute_javascript(step)
@@ -1478,6 +1482,243 @@ class AutomationApp:
                 
         except Exception as e:
             error_msg = f"Error in file action: {str(e)}"
+            self.log_message(error_msg, "ERROR")
+            raise Exception(error_msg)
+
+    # BROWSER OPERATIONS IMPLEMENTATION (NEW)
+    def execute_cookie_management(self, step):
+        """Thực hiện quản lý cookie - Import, Export, Clear với J2Team format support"""
+        operation = step.get('operation', 'import')  # import, export, clear
+        cookie_variable = step.get('cookie_variable', 'cookies_data')
+        export_variable = step.get('export_variable', 'exported_cookies') 
+        domain_filter = step.get('domain_filter', '')
+        j2team_format = step.get('j2team_format', True)
+        include_httponly = step.get('include_httponly', False)
+        include_secure = step.get('include_secure', True)
+        
+        try:
+            if operation == 'clear':
+                # Clear all cookies
+                self.log_message("Clearing all browser cookies...")
+                self.driver.delete_all_cookies()
+                self.log_message("All cookies cleared successfully", "SUCCESS")
+                return True
+                
+            elif operation == 'export':
+                # Export cookies from browser
+                self.log_message("Exporting cookies from browser...")
+                
+                # Get all cookies from current domain or all domains
+                all_cookies = self.driver.get_cookies()
+                
+                # Apply domain filter if specified
+                if domain_filter:
+                    filtered_cookies = []
+                    for cookie in all_cookies:
+                        if domain_filter.lower() in cookie.get('domain', '').lower():
+                            filtered_cookies.append(cookie)
+                    cookies_to_export = filtered_cookies
+                    self.log_message(f"Applied domain filter '{domain_filter}': {len(cookies_to_export)} cookies found")
+                else:
+                    cookies_to_export = all_cookies
+                    
+                # Format cookies based on j2team_format setting
+                if j2team_format:
+                    # J2Team Cookie Extension format
+                    j2team_cookies = []
+                    current_domain = None
+                    
+                    try:
+                        current_domain = self.driver.execute_script("return window.location.hostname")
+                    except:
+                        current_domain = "unknown.domain"
+                    
+                    for cookie in cookies_to_export:
+                        # Skip HttpOnly cookies if not included
+                        if cookie.get('httpOnly') and not include_httponly:
+                            continue
+                            
+                        # Skip Secure cookies if not included  
+                        if cookie.get('secure') and not include_secure:
+                            continue
+                            
+                        # J2Team format: name=value; domain=.example.com; path=/; expires=...; 
+                        cookie_string = f"{cookie['name']}={cookie['value']}"
+                        
+                        # Add domain
+                        domain = cookie.get('domain', current_domain)
+                        if not domain.startswith('.'):
+                            domain = '.' + domain
+                        cookie_string += f"; domain={domain}"
+                        
+                        # Add path
+                        path = cookie.get('path', '/')
+                        cookie_string += f"; path={path}"
+                        
+                        # Add expires if available
+                        if 'expiry' in cookie:
+                            import datetime
+                            expires_date = datetime.datetime.fromtimestamp(cookie['expiry'])
+                            expires_str = expires_date.strftime("%a, %d %b %Y %H:%M:%S GMT")
+                            cookie_string += f"; expires={expires_str}"
+                        
+                        # Add flags
+                        if cookie.get('httpOnly'):
+                            cookie_string += "; HttpOnly"
+                        if cookie.get('secure'):
+                            cookie_string += "; Secure"
+                        if cookie.get('sameSite'):
+                            cookie_string += f"; SameSite={cookie.get('sameSite')}"
+                            
+                        j2team_cookies.append(cookie_string)
+                    
+                    # Join all cookies with newlines (J2Team format)
+                    export_data = '\n'.join(j2team_cookies)
+                    self.log_message(f"Exported {len(j2team_cookies)} cookies in J2Team format", "SUCCESS")
+                else:
+                    # Standard JSON format
+                    export_data = cookies_to_export
+                    self.log_message(f"Exported {len(cookies_to_export)} cookies in JSON format", "SUCCESS")
+                
+                # Store in variable
+                self.variables[export_variable] = export_data
+                self.log_message(f"Cookies saved to variable '{export_variable}'", "SUCCESS")
+                return True
+                
+            elif operation == 'import':
+                # Import cookies to browser
+                cookie_data = self.variables.get(cookie_variable)
+                if not cookie_data:
+                    self.log_message(f"No cookie data found in variable '{cookie_variable}'", "WARNING")
+                    return True
+                
+                self.log_message(f"Importing cookies from variable '{cookie_variable}'...")
+                
+                if j2team_format and isinstance(cookie_data, str):
+                    # Parse J2Team format
+                    imported_count = 0
+                    cookie_lines = cookie_data.strip().split('\n')
+                    
+                    for line in cookie_lines:
+                        line = line.strip()
+                        if not line or line.startswith('#'):  # Skip empty lines and comments
+                            continue
+                            
+                        try:
+                            # Parse J2Team cookie line: name=value; domain=.example.com; path=/; ...
+                            cookie_dict = {}
+                            parts = line.split(';')
+                            
+                            # First part is name=value
+                            if '=' in parts[0]:
+                                name, value = parts[0].split('=', 1)
+                                cookie_dict['name'] = name.strip()
+                                cookie_dict['value'] = value.strip()
+                            else:
+                                continue  # Skip invalid cookie
+                            
+                            # Parse additional attributes
+                            for part in parts[1:]:
+                                part = part.strip()
+                                if '=' in part:
+                                    attr_name, attr_value = part.split('=', 1)
+                                    attr_name = attr_name.strip().lower()
+                                    attr_value = attr_value.strip()
+                                    
+                                    if attr_name == 'domain':
+                                        cookie_dict['domain'] = attr_value.lstrip('.')  # Remove leading dot for Selenium
+                                    elif attr_name == 'path':
+                                        cookie_dict['path'] = attr_value
+                                    elif attr_name == 'expires':
+                                        # Parse expires date to timestamp
+                                        try:
+                                            import datetime
+                                            dt = datetime.datetime.strptime(attr_value, "%a, %d %b %Y %H:%M:%S GMT")
+                                            cookie_dict['expiry'] = int(dt.timestamp())
+                                        except:
+                                            pass  # Skip if can't parse date
+                                elif part.lower() in ['httponly', 'secure']:
+                                    cookie_dict[part.lower()] = True
+                                elif part.lower().startswith('samesite='):
+                                    cookie_dict['sameSite'] = part.split('=')[1].strip()
+                            
+                            # Set default values if not specified
+                            if 'domain' not in cookie_dict:
+                                try:
+                                    cookie_dict['domain'] = self.driver.execute_script("return window.location.hostname")
+                                except:
+                                    continue  # Skip if can't get current domain
+                                    
+                            if 'path' not in cookie_dict:
+                                cookie_dict['path'] = '/'
+                            
+                            # Add cookie to browser
+                            self.driver.add_cookie(cookie_dict)
+                            imported_count += 1
+                            
+                        except Exception as e:
+                            self.log_message(f"Failed to import cookie line: {line[:50]}... Error: {str(e)}", "WARNING")
+                            continue
+                    
+                    self.log_message(f"Successfully imported {imported_count} cookies from J2Team format", "SUCCESS")
+                    
+                elif isinstance(cookie_data, list):
+                    # Standard JSON format (list of cookie dictionaries)
+                    imported_count = 0
+                    for cookie in cookie_data:
+                        try:
+                            # Ensure required fields exist
+                            if 'name' not in cookie or 'value' not in cookie:
+                                continue
+                                
+                            # Clean up cookie dict for Selenium
+                            clean_cookie = {
+                                'name': cookie['name'],
+                                'value': cookie['value']
+                            }
+                            
+                            # Optional fields
+                            if 'domain' in cookie:
+                                clean_cookie['domain'] = cookie['domain'].lstrip('.')
+                            if 'path' in cookie:
+                                clean_cookie['path'] = cookie['path']
+                            if 'expiry' in cookie:
+                                clean_cookie['expiry'] = cookie['expiry']
+                            if 'httpOnly' in cookie:
+                                clean_cookie['httpOnly'] = cookie['httpOnly']
+                            if 'secure' in cookie:
+                                clean_cookie['secure'] = cookie['secure']
+                            if 'sameSite' in cookie:
+                                clean_cookie['sameSite'] = cookie['sameSite']
+                            
+                            self.driver.add_cookie(clean_cookie)
+                            imported_count += 1
+                            
+                        except Exception as e:
+                            self.log_message(f"Failed to import cookie: {cookie.get('name', 'unknown')}. Error: {str(e)}", "WARNING")
+                            continue
+                    
+                    self.log_message(f"Successfully imported {imported_count} cookies from JSON format", "SUCCESS")
+                    
+                else:
+                    self.log_message(f"Invalid cookie data format in variable '{cookie_variable}'. Expected string (J2Team) or list (JSON)", "ERROR")
+                    return False
+                
+                # Refresh page to apply cookies (optional)
+                try:
+                    self.driver.refresh()
+                    self.log_message("Page refreshed to apply imported cookies", "INFO")
+                except:
+                    pass  # Continue if refresh fails
+                    
+                return True
+            
+            else:
+                self.log_message(f"Unknown cookie operation: {operation}", "WARNING")
+                return True
+                
+        except Exception as e:
+            error_msg = f"Error in cookie management: {str(e)}"
             self.log_message(error_msg, "ERROR")
             raise Exception(error_msg)
 

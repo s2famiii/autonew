@@ -311,7 +311,7 @@ class VisualWorkflowEditor {
             'element_exists': 'data', 'get_text': 'data', 'set_variable': 'data',
             'condition': 'control', 'loop': 'control', 'javascript': 'control',
             'upload': 'file', 'download': 'file', 'screenshot': 'file',
-            'read_file_text': 'file', 'file_action': 'file'
+            'read_file_text': 'file', 'file_action': 'file', 'cookie_management': 'browser'
         };
         return categories[type] || 'basic';
     }
@@ -1575,6 +1575,40 @@ class VisualWorkflowEditor {
                           { value: 'new_line', label: 'New Line' },
                           { value: 'same_line', label: 'Same Line' }
                       ], description: 'How to append data when using append mode' }
+                ]
+            },
+
+            // BROWSER OPERATIONS (NEW)
+            'cookie_management': {
+                title: 'Cookie Management',
+                icon: 'fas fa-cookie-bite',
+                description: 'Import, export, and manage browser cookies (J2Team format support)',
+                defaultData: { 
+                    operation: 'import', 
+                    cookie_variable: 'cookies_data',
+                    export_variable: 'exported_cookies',
+                    domain_filter: '',
+                    j2team_format: true
+                },
+                fields: [
+                    { name: 'operation', label: 'Cookie Operation', type: 'radio', defaultValue: 'import', required: true,
+                      options: [
+                          { value: 'import', label: '📥 Import Cookies' },
+                          { value: 'export', label: '📤 Export Cookies' },
+                          { value: 'clear', label: '🗑️ Clear All Cookies' }
+                      ], description: 'Choose the cookie operation to perform' },
+                    { name: 'cookie_variable', label: 'Import Cookie Variable', type: 'text', defaultValue: 'cookies_data',
+                      placeholder: 'cookies_data', description: 'Variable containing cookie data to import (J2Team format supported)' },
+                    { name: 'export_variable', label: 'Export Cookie Variable', type: 'text', defaultValue: 'exported_cookies',
+                      placeholder: 'exported_cookies', description: 'Variable name to store exported cookies' },
+                    { name: 'domain_filter', label: 'Domain Filter (optional)', type: 'text', defaultValue: '',
+                      placeholder: 'facebook.com', description: 'Filter cookies by domain (leave empty for all domains)' },
+                    { name: 'j2team_format', label: 'J2Team Format', type: 'checkbox', defaultValue: true,
+                      checkboxLabel: 'Use J2Team Cookie Extension format', description: 'Enable J2Team cookie format compatibility' },
+                    { name: 'include_httponly', label: 'Include HttpOnly', type: 'checkbox', defaultValue: false,
+                      checkboxLabel: 'Include HttpOnly cookies in export', description: 'Export HttpOnly cookies (security consideration)' },
+                    { name: 'include_secure', label: 'Include Secure', type: 'checkbox', defaultValue: true,
+                      checkboxLabel: 'Include Secure cookies', description: 'Handle Secure cookies in operations' }
                 ]
             }
         };
